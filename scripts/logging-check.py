@@ -10,8 +10,10 @@ Audit mode checks:
   * every Compose service sets `logging: options: max-size` (log rotation; Docker keeps logs forever otherwise).
     Waive one service with a comment inside it: `# log-allow: rotation <reason>`. A service that merges a YAML alias
     (`<<: *x`) is skipped, because the alias may carry the logging block.
+
   * no Compose service sets the label `observability.logs: "true"`. Since 2026-11-14 the collector ships every
     container by default, so the label does nothing; `"false"` opts a service out and is fine.
+
   * no bare `print(` in service Python code (dot-dirs, vendored dirs, tests, scripts and test_*.py are skipped).
     Waive one with `# log-allow: print <reason>` on the line or the line above, or a path in `.logging-allow`
     (`<glob> <reason>`, the reason is required).
