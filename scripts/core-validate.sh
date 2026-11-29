@@ -55,8 +55,11 @@ DUP_TOKENS="${CORE_DUP_MIN_TOKENS:-50}"
 DUP_LINES="${CORE_DUP_MIN_LINES:-5}"
 
 EXCLUDES=(-x "*/node_modules/*" -x "*/vendor/*" -x "*/dist/*" -x "*/build/*" -x "*/target/*" -x "*/.venv/*" -x "*/venv/*"
-  -x "*.min.js" -x "*/generated/*" -x "*/__generated__/*" -x "*.lock")
-JSCPD_IGNORE="**/node_modules/**,**/vendor/**,**/dist/**,**/build/**,**/target/**,**/.venv/**,**/venv/**,**/*.min.js,**/generated/**,**/*.lock"
+  -x "*.min.js" -x "*/generated/*" -x "*/__generated__/*" -x "*.lock" -x "*/.yarn/*")
+JSCPD_IGNORE="**/node_modules/**,**/vendor/**,**/dist/**,**/build/**,**/target/**,**/.venv/**,**/venv/**,**/*.min.js,**/generated/**,**/*.lock,**/.yarn/**"
+JSCPD_IGNORE="$JSCPD_IGNORE,**/__generated__/**,**/*.generated.*,**/generated.ts,**/fixtures/**,**/testdata/**"
+# Duplication is a rule about code: documents, data and configuration files are not counted.
+JSCPD_FORMATS="python,javascript,jsx,typescript,tsx,go,java,kotlin,rust,ruby,php,swift,csharp,c,cpp,c-header,cpp-header,bash,sql"
 for glob in ${CORE_EXCLUDE:-}; do
   EXCLUDES+=(-x "$glob")
   JSCPD_IGNORE="$JSCPD_IGNORE,$glob"
@@ -93,6 +96,6 @@ else
     || fail "lizard: a function is too complex, long, nested or has too many parameters"
 fi
 
-jscpd --min-tokens "$DUP_TOKENS" --min-lines "$DUP_LINES" --threshold "$DUP" --silent --ignore "$JSCPD_IGNORE" . \
+jscpd --min-tokens "$DUP_TOKENS" --min-lines "$DUP_LINES" --threshold "$DUP" --silent --format "$JSCPD_FORMATS" --ignore "$JSCPD_IGNORE" . \
   || fail "jscpd: duplicated code is over ${DUP}%"
 echo "core-validate: all checks passed"

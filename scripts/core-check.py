@@ -4,8 +4,11 @@
   core-check.py [ROOT]
 
 1. size:  no source file over CORE_MAX_LINES lines (default 750).
+
 2. name:  no file or folder named utils, helpers, misc, common, manager or the like (a grab-bag, not a domain).
+
 3. agents: AGENTS.md and CLAUDE.md stay under CORE_MAX_AGENTS_LINES lines (default 200).
+
 4. skill: each SKILL.md stays under CORE_MAX_SKILL_LINES lines (default 500), also under .claude/skills and .agents/skills.
 
 A waiver goes in ROOT/.core-allow, one per line: `<check> <path> <reason>`. The reason is required.
