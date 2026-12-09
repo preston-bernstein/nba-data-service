@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=/dev/null
 source "${HOME_INFRA_DIR:-$HOME/dev/home-infra}/tools/deploy-lib/deploy-lib.sh"
-# deploy-lib sets DL_SSH_HOST=desktop-agent when sourced, so pick the NAS after it.
+# deploy-lib has no default host, so name the NAS before dl_main.
 export DL_SSH_HOST="nas-agent"
 dl_main "$@"
 
