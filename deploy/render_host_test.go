@@ -8,11 +8,11 @@ import (
 	"testing"
 )
 
-// The real deploy-lib sets DL_SSH_HOST=desktop-agent when sourced, so the render
-// script must pick the NAS after sourcing it. This fake deploy-lib does the same
-// and records which host each render would use.
-const fakeDeployLib = `DL_SSH_HOST="desktop-agent"
-dl_main() { for a in "$@"; do case "$a" in -*) ;; *) DL_SSH_HOST="$a" ;; esac; done; }
+// The real deploy-lib has no default host and dl_main exits 2 when none is set, so the render
+// script must name the NAS before dl_main. This fake deploy-lib starts with no host, fails the
+// same way, and records which host each render would use.
+const fakeDeployLib = `DL_SSH_HOST=""
+dl_main() { for a in "$@"; do case "$a" in -*) ;; *) DL_SSH_HOST="$a" ;; esac; done; [ -n "$DL_SSH_HOST" ] || { echo "no default host" >&2; exit 2; }; }
 dl_render_env() { echo "render $3 on ${DL_SSH_HOST}"; }
 `
 
