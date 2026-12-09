@@ -43,8 +43,8 @@ func TestRenderTargetsNASByDefault(t *testing.T) {
 }
 
 func TestRenderHostCanBeOverridden(t *testing.T) {
-	out := runRender(t, "agent@10.0.0.250")
-	if !strings.Contains(out, "on agent@10.0.0.250") {
+	out := runRender(t, "agent@nas.example")
+	if !strings.Contains(out, "on agent@nas.example") {
 		t.Fatalf("host argument ignored, got:\n%s", out)
 	}
 }
