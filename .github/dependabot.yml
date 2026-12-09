@@ -4,6 +4,7 @@ updates:
   # going stale: Dependabot rewrites the pin to the new commit and updates the
   # trailing version comment.
   - package-ecosystem: github-actions
+    open-pull-requests-limit: 0
     directory: /
     schedule:
       interval: weekly
@@ -19,6 +20,7 @@ updates:
 
   # Docker base images are pinned by digest. Dependabot moves the digest.
   - package-ecosystem: docker
+    open-pull-requests-limit: 0
     directory: /
     schedule:
       interval: weekly
