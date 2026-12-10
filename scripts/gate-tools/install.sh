@@ -26,7 +26,7 @@ VALE_SHA256=c80d62f6bce87b81843ac5b512a26e63213927b957adba0a64fc594570da2000
 
 fetch() { # url sha256 -> prints the downloaded path
   local file="$GATE_HOME/dl/${1##*/}"
-  curl -fsSL "$1" -o "$file"
+  curl -fsSL --retry 3 --retry-all-errors --connect-timeout 15 "$1" -o "$file"
   echo "$2  $file" | sha256sum -c --quiet - || {
     echo "install: checksum mismatch for $1" >&2
     exit 1
