@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/preston-bernstein/nba-data-service/internal/config"
-	"github.com/preston-bernstein/nba-data-service/internal/events"
 	"github.com/preston-bernstein/nba-data-service/internal/gamedate"
 	httpserver "github.com/preston-bernstein/nba-data-service/internal/http"
 	"github.com/preston-bernstein/nba-data-service/internal/http/handlers"
@@ -29,7 +28,6 @@ type Server struct {
 	metricsServer httpServer
 	poller        Poller
 	metricsStop   func(context.Context) error
-	publisher     events.Publisher
 }
 
 // New constructs a server with default provider and poller wiring.
@@ -54,8 +52,6 @@ func newServerWithMetrics(cfg config.Config, logger *slog.Logger, provider provi
 	loc := gamedate.ResolveLocation(cfg.Balldontlie.Timezone)
 	snaps := buildSnapshots(cfg, provider, logger, loc)
 	plr := poller.New(provider, snaps.writer, poller.Options{Logger: logger, Metrics: recorder, Interval: cfg.PollInterval, Location: loc})
-	pub := buildPublisher(cfg, logger)
-	plr.SetPublisher(pub)
 	var statusFn func() poller.Status
 	if plr != nil {
 		statusFn = plr.Status
@@ -78,7 +74,6 @@ func newServerWithMetrics(cfg config.Config, logger *slog.Logger, provider provi
 		metricsServer: metricsSrv,
 		poller:        plr,
 		metricsStop:   metricsShutdown,
-		publisher:     pub,
 	}
 }
 
@@ -180,11 +175,6 @@ func (s *Server) gracefulShutdown(ctx context.Context) {
 	}
 
 	s.logError("failed to stop poller", s.poller.Stop(shutdownCtx))
-
-	// Close after the poller stops, so no publish is in flight. Close flushes buffered records.
-	if s.publisher != nil {
-		s.publisher.Close()
-	}
 
 	s.logError("graceful shutdown failed", s.httpServer.Shutdown(shutdownCtx))
 
