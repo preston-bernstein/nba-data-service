@@ -1,0 +1,3 @@
+# The shared gate bundle this repo runs. The SHA is the pin; Renovate bumps both lines together.
+GATES_VERSION=1.0.0
+GATES_SHA=fd05fb6956443d1dafd0d8a956ea621abae441dc
