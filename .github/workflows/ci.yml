@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 20
     services:
       kafka:
-        image: apache/kafka:3.8.1
+        image: apache/kafka:3.9.2@sha256:05b4616e0702ef2729327705d54ad6b50ea70b271c4b730fabd2320789fb7b02
         env:
           KAFKA_NODE_ID: "1"
           KAFKA_PROCESS_ROLES: broker,controller
@@ -55,7 +55,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.24'
+          go-version: '1.27'
           cache: true
 
       - name: Run coverage
@@ -89,7 +89,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.24'
+          go-version: '1.27'
           cache: true
 
       - name: Install gate tools
@@ -132,7 +132,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.24'
+          go-version: '1.27'
           cache: true
 
       - name: Build server
