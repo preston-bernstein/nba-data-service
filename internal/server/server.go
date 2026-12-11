@@ -50,12 +50,9 @@ func newServerWithMetrics(cfg config.Config, logger *slog.Logger, provider provi
 		provider = providers.NewRetryingProvider(provider, providers.RetryConfig{Logger: logger, Metrics: recorder, Name: normalizeProviderName(cfg.Provider, provider)})
 	}
 	loc := gamedate.ResolveLocation(cfg.Balldontlie.Timezone)
+	cfg = withSnapshotOnlyMode(cfg, logger)
 	snaps := buildSnapshots(cfg, provider, logger, loc)
-	plr := poller.New(provider, snaps.writer, poller.Options{Logger: logger, Metrics: recorder, Interval: cfg.PollInterval, Location: loc})
-	var statusFn func() poller.Status
-	if plr != nil {
-		statusFn = plr.Status
-	}
+	plr, statusFn := buildPoller(cfg, provider, snaps.writer, poller.Options{Logger: logger, Metrics: recorder, Interval: cfg.PollInterval, Location: loc})
 	router := buildRouter(routerDeps{
 		snaps:      snaps,
 		logger:     logger,
