@@ -11,6 +11,7 @@ import (
 	"github.com/preston-bernstein/nba-data-service/internal/config"
 	domaingames "github.com/preston-bernstein/nba-data-service/internal/domain/games"
 	"github.com/preston-bernstein/nba-data-service/internal/gamedate"
+	"github.com/preston-bernstein/nba-data-service/internal/poller"
 	"github.com/preston-bernstein/nba-data-service/internal/snapshots"
 	"github.com/preston-bernstein/nba-data-service/internal/testkit"
 )
@@ -76,5 +77,24 @@ func TestSnapshotOnlyDoesNotApplyWhenKeyIsSet(t *testing.T) {
 	cfg.Provider = "fixture"
 	if snapshotOnly(cfg) {
 		t.Fatal("snapshotOnly() = true for the fixture provider")
+	}
+}
+
+func TestIdlePollerDoesNothingAndReportsAnEmptyStatus(t *testing.T) {
+	var p idlePoller
+	p.Start(context.Background())
+	if err := p.Stop(context.Background()); err != nil {
+		t.Fatalf("Stop returned %v, want nil", err)
+	}
+	if got := p.Status(); got != (poller.Status{}) {
+		t.Fatalf("Status = %+v, want the zero status", got)
+	}
+}
+
+func TestSnapshotOnlyModeTurnsSyncOffWithoutALogger(t *testing.T) {
+	cfg := config.Config{Provider: "balldontlie"}
+	cfg.Snapshots.Enabled = true
+	if got := withSnapshotOnlyMode(cfg, nil); got.Snapshots.Enabled {
+		t.Fatal("snapshot sync still on without a key")
 	}
 }
