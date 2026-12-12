@@ -60,6 +60,7 @@ func newServerWithMetrics(cfg config.Config, logger *slog.Logger, provider provi
 		provider:   provider,
 		loc:        loc,
 		adminToken: cfg.Snapshots.AdminToken,
+		latestOn:   snapshotOnly(cfg),
 	})
 	httpSrv := buildHTTPServer(cfg, logger, recorder, router)
 
@@ -92,10 +93,14 @@ type routerDeps struct {
 	provider   providers.GameProvider
 	loc        *time.Location
 	adminToken string
+	latestOn   bool // snapshot-only mode: also serve /games/latest
 }
 
 func buildRouter(deps routerDeps) http.Handler {
 	handler := handlers.NewHandler(deps.snaps.store, deps.logger, deps.status, deps.loc)
+	if deps.latestOn {
+		handler.WithLatestGames(deps.snaps.latest)
+	}
 	admin := handlers.NewAdminHandler(deps.snaps.writer, deps.provider, deps.adminToken, deps.logger)
 	router := httpserver.NewRouter(handler)
 	// Optionally mount admin refresh endpoint if token is set.

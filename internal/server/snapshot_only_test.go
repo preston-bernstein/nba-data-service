@@ -3,9 +3,12 @@ package server
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -108,5 +111,45 @@ func TestSnapshotOnlyModeWarnsOnce(t *testing.T) {
 	withSnapshotOnlyMode(config.Config{Provider: "balldontlie"}, logger)
 	if got := strings.Count(out.String(), "serving stored snapshots only"); got != 1 {
 		t.Fatalf("warning written %d times, want 1: %q", got, out.String())
+	}
+}
+
+func TestSnapshotOnlyServesTheLatestSavedDayEvenWhenItIsOutsideTheWindow(t *testing.T) {
+	upstream, _ := upstreamCounter(t)
+	folder := t.TempDir()
+	old := gamedate.FormatDate(time.Now().UTC().AddDate(0, 0, -30))
+	stored := domaingames.NewTodayResponse(old, []domaingames.Game{testkit.SampleGame("old-1")})
+	// Written by hand: the Writer would prune a day this old.
+	data, err := json.Marshal(stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(folder, "games"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, "games", old+".json"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	router := New(snapshotOnlyConfig(upstream.URL, folder), nil).Handler()
+	rec := testkit.Serve(router, http.MethodGet, "/games/latest", nil)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"date":"`+old+`"`) {
+		t.Fatalf("/games/latest = %d %s, want the saved day %s", rec.Code, rec.Body.String(), old)
+	}
+}
+
+func TestLatestEndpointIsOffWhenAKeyIsSet(t *testing.T) {
+	folder := t.TempDir()
+	today := gamedate.FormatDate(time.Now().UTC())
+	if err := snapshots.NewWriter(folder, 0).WriteGamesSnapshot(today, domaingames.NewTodayResponse(today, []domaingames.Game{testkit.SampleGame("g")})); err != nil {
+		t.Fatalf("seed snapshot: %v", err)
+	}
+	cfg := snapshotOnlyConfig("http://127.0.0.1:1", folder)
+	cfg.Balldontlie.APIKey = "set"
+	cfg.Snapshots.Enabled = false
+
+	rec := testkit.Serve(New(cfg, nil).Handler(), http.MethodGet, "/games/latest", nil)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("/games/latest with a key = %d, want 404", rec.Code)
 	}
 }
