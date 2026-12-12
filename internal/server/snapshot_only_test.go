@@ -1,9 +1,12 @@
 package server
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -96,5 +99,14 @@ func TestSnapshotOnlyModeTurnsSyncOffWithoutALogger(t *testing.T) {
 	cfg.Snapshots.Enabled = true
 	if got := withSnapshotOnlyMode(cfg, nil); got.Snapshots.Enabled {
 		t.Fatal("snapshot sync still on without a key")
+	}
+}
+
+func TestSnapshotOnlyModeWarnsOnce(t *testing.T) {
+	var out bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&out, nil))
+	withSnapshotOnlyMode(config.Config{Provider: "balldontlie"}, logger)
+	if got := strings.Count(out.String(), "serving stored snapshots only"); got != 1 {
+		t.Fatalf("warning written %d times, want 1: %q", got, out.String())
 	}
 }
