@@ -6,12 +6,14 @@ import (
 	"time"
 
 	"github.com/preston-bernstein/nba-data-service/internal/config"
+	"github.com/preston-bernstein/nba-data-service/internal/http/handlers"
 	"github.com/preston-bernstein/nba-data-service/internal/providers"
 	"github.com/preston-bernstein/nba-data-service/internal/snapshots"
 )
 
 type snapshotComponents struct {
 	store  snapshots.Store
+	latest handlers.LatestSource
 	writer *snapshots.Writer
 	syncer *snapshots.Syncer
 }
@@ -34,6 +36,7 @@ func buildSnapshots(cfg config.Config, provider providers.GameProvider, logger *
 
 	return snapshotComponents{
 		store:  store,
+		latest: store,
 		writer: writer,
 		syncer: syncer,
 	}

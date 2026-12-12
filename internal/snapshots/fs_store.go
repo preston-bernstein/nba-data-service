@@ -3,7 +3,10 @@ package snapshots
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 
 	domaingames "github.com/preston-bernstein/nba-data-service/internal/domain/games"
 )
@@ -60,4 +63,36 @@ func (s *FSStore) FindGameByID(date, id string) (domaingames.Game, bool) {
 		}
 	}
 	return domaingames.Game{}, false
+}
+
+// ErrNoSnapshots means no saved day has any games.
+var ErrNoSnapshots = errors.New("no saved games")
+
+// LatestGames returns the newest saved day that has games. Days with no games (off days) are skipped, and so
+// are files that cannot be read, so one bad file never hides the days before it.
+func (s *FSStore) LatestGames() (domaingames.TodayResponse, error) {
+	if s == nil {
+		return domaingames.TodayResponse{}, errors.New("snapshot store not configured")
+	}
+	entries, err := os.ReadDir(filepath.Join(s.basePath, string(kindGames)))
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return domaingames.TodayResponse{}, ErrNoSnapshots
+		}
+		return domaingames.TodayResponse{}, err //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+	}
+	dates := make([]string, 0, len(entries))
+	for _, e := range entries {
+		if date, ok := strings.CutSuffix(e.Name(), ".json"); ok {
+			dates = append(dates, date)
+		}
+	}
+	// YYYY-MM-DD names sort by date, so the last one is the newest.
+	sort.Sort(sort.Reverse(sort.StringSlice(dates)))
+	for _, date := range dates {
+		if day, err := s.LoadGames(date); err == nil && len(day.Games) > 0 {
+			return day, nil
+		}
+	}
+	return domaingames.TodayResponse{}, ErrNoSnapshots
 }

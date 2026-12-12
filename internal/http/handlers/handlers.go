@@ -23,6 +23,19 @@ type Handler struct {
 	now      nowFunc
 	statusFn func() poller.Status
 	loc      *time.Location
+	latest   LatestSource
+}
+
+// LatestSource finds the newest saved day that has games.
+type LatestSource interface {
+	LatestGames() (domaingames.TodayResponse, error)
+}
+
+// WithLatestGames turns on GET /games/latest. Only snapshot-only mode does this: with a key the service keeps
+// its window and the route stays off.
+func (h *Handler) WithLatestGames(src LatestSource) *Handler {
+	h.latest = src
+	return h
 }
 
 // NewHandler constructs a Handler with defaults.
@@ -48,6 +61,8 @@ func (h *Handler) ServeHTTP(w nethttp.ResponseWriter, r *nethttp.Request) {
 		h.Ready(w, r)
 	case r.URL.Path == "/games":
 		h.GamesToday(w, r)
+	case r.URL.Path == "/games/latest" && h.latest != nil:
+		h.GamesLatest(w, r)
 	case strings.HasPrefix(r.URL.Path, "/games/"):
 		h.GameByID(w, r)
 	default:
@@ -123,6 +138,26 @@ func (h *Handler) GamesToday(w nethttp.ResponseWriter, r *nethttp.Request) {
 
 	payload := domaingames.NewTodayResponse(snap.Date, snap.Games)
 	writeJSON(w, nethttp.StatusOK, payload, h.logger)
+}
+
+// GamesLatest returns the newest saved day that has games, whatever its age.
+func (h *Handler) GamesLatest(w nethttp.ResponseWriter, r *nethttp.Request) {
+	if !requireMethod(w, r, nethttp.MethodGet, h.logger) {
+		return
+	}
+	day, err := h.latest.LatestGames()
+	if errors.Is(err, snapshots.ErrNoSnapshots) {
+		writeError(w, r, apiError{status: nethttp.StatusNotFound, message: "no saved games"}, h.logger)
+		return
+	}
+	if err != nil {
+		writeError(w, r, apiError{status: nethttp.StatusBadGateway, message: "snapshot unavailable"}, h.logger)
+		return
+	}
+	if logger := loggerFromContext(r, h.logger); logger != nil {
+		logger.Info("served latest saved games", "date", day.Date, "provider", "snapshot", "count", len(day.Games))
+	}
+	writeJSON(w, nethttp.StatusOK, domaingames.NewTodayResponse(day.Date, day.Games), h.logger)
 }
 
 // GameByID returns a specific game if present in today's snapshot.

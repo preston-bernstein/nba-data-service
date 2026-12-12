@@ -1,11 +1,14 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -518,5 +521,59 @@ func BenchmarkGameByID(b *testing.B) {
 		rr := httptest.NewRecorder()
 		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/games/game-1", nil)
 		h.GameByID(rr, req)
+	}
+}
+
+type stubLatest struct {
+	resp domaingames.TodayResponse
+	err  error
+}
+
+func (s stubLatest) LatestGames() (domaingames.TodayResponse, error) { return s.resp, s.err }
+
+func latestRequest(h *Handler, method string) *httptest.ResponseRecorder {
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, httptest.NewRequestWithContext(context.Background(), method, "/games/latest", nil))
+	return rr
+}
+
+func TestGamesLatestServesTheLastSavedDayWhenEnabled(t *testing.T) {
+	resp := domaingames.NewTodayResponse("2020-01-02", []domaingames.Game{{ID: "g1"}})
+	h := newHandler(storeWithGames("2020-01-02", resp.Games), nil).WithLatestGames(stubLatest{resp: resp})
+
+	rr := latestRequest(h, http.MethodGet)
+	testkit.AssertStatus(t, rr, http.StatusOK)
+	if body := rr.Body.String(); !strings.Contains(body, `"date":"2020-01-02"`) || !strings.Contains(body, `"g1"`) {
+		t.Fatalf("body = %s", body)
+	}
+}
+
+func TestGamesLatestIsNotFoundWhenNotEnabled(t *testing.T) {
+	h := newHandler(storeWithGames("2020-01-02", nil), nil)
+	testkit.AssertStatus(t, latestRequest(h, http.MethodGet), http.StatusNotFound)
+}
+
+func TestGamesLatestIsNotFoundWhenNothingIsSaved(t *testing.T) {
+	h := newHandler(&teststubs.StubSnapshotStore{}, nil).WithLatestGames(stubLatest{err: snapshots.ErrNoSnapshots})
+	testkit.AssertStatus(t, latestRequest(h, http.MethodGet), http.StatusNotFound)
+}
+
+func TestGamesLatestReportsAReadFailureAsBadGateway(t *testing.T) {
+	h := newHandler(&teststubs.StubSnapshotStore{}, nil).WithLatestGames(stubLatest{err: errors.New("disk")})
+	testkit.AssertStatus(t, latestRequest(h, http.MethodGet), http.StatusBadGateway)
+}
+
+func TestGamesLatestRejectsOtherMethods(t *testing.T) {
+	h := newHandler(&teststubs.StubSnapshotStore{}, nil).WithLatestGames(stubLatest{})
+	testkit.AssertStatus(t, latestRequest(h, http.MethodPost), http.StatusMethodNotAllowed)
+}
+
+func TestGamesLatestLogsWhatItServed(t *testing.T) {
+	var out bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&out, nil))
+	h := NewHandler(&teststubs.StubSnapshotStore{}, logger, nil, nil).WithLatestGames(stubLatest{resp: domaingames.NewTodayResponse("2020-01-02", nil)})
+	testkit.AssertStatus(t, latestRequest(h, http.MethodGet), http.StatusOK)
+	if !strings.Contains(out.String(), "served latest saved games") {
+		t.Fatalf("log = %s", out.String())
 	}
 }

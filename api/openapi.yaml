@@ -70,6 +70,29 @@ paths:
           $ref: "#/components/responses/UpstreamError"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+  /games/latest:
+    get:
+      summary: Get the newest saved day that has games
+      description: >-
+        Only in snapshot-only mode (balldontlie provider, no API key). It ignores the 7-day window of /games.
+        With an API key the route does not exist and answers 404.
+      responses:
+        "200":
+          description: The newest saved day
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TodayResponse"
+        "404":
+          description: Not in snapshot-only mode, or no saved day has games
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
   /games/{id}:
     get:
       summary: Get a game by ID
