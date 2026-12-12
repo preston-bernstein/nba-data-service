@@ -42,7 +42,7 @@ curl http://localhost:4000/games/fixture-1
 - `PORT` (default `4000`)
 - `PROVIDER` (`fixture`|`balldontlie`, default `fixture`)
 - `POLL_INTERVAL` (default `30s`)
-- `BALLDONTLIE_BASE_URL`, `BALLDONTLIE_API_KEY` (optional), `BALLDONTLIE_TIMEZONE` (default `America/New_York`), `BALLDONTLIE_MAX_PAGES` (default `5`), `BALLDONTLIE_TIMEOUT` (default `10s`)
+- `BALLDONTLIE_BASE_URL`, `BALLDONTLIE_API_KEY` (balldontlie rejects calls without it; when it is empty the service never calls upstream, reports ready, and serves the snapshots already on disk), `BALLDONTLIE_TIMEZONE` (default `America/New_York`), `BALLDONTLIE_MAX_PAGES` (default `5`), `BALLDONTLIE_TIMEOUT` (default `10s`)
 - `LOG_LEVEL` (`info` default), `LOG_FORMAT` (`json` or `text`)
 - Metrics/OTLP: `METRICS_ENABLED`, `METRICS_PORT`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_INSECURE`
 - Snapshots: `SNAPSHOT_SYNC_ENABLED`, `SNAPSHOT_SYNC_DAYS`, `SNAPSHOT_FUTURE_DAYS`, `SNAPSHOT_SYNC_INTERVAL`, `SNAPSHOT_DAILY_HOUR`
