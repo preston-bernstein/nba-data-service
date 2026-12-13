@@ -118,4 +118,4 @@ To turn on live data, store the balldontlie key in OpenBao and add the `nba-ball
 - Module: `github.com/preston-bernstein/nba-data-service`. Go 1.24.
 - Use `LOG_FORMAT=text` and `LOG_LEVEL=debug` for local readability.
 - `trivy.yaml` skips `vendor/` so the scan covers only this repo's Dockerfile.
-- Commit style: `COMMIT_CONVENTIONS.md`.
+- Commit style: `docs/COMMIT_CONVENTIONS.md`.

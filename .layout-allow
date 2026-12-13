@@ -1,0 +1,3 @@
+layout-root-file .env.example # sits beside the root .env that .envrc loads; developers copy it in place
+layout-root-file .hadolint.yaml # hadolint reads its config from the working directory; the docker gate runs from the repo root
+layout-root-file trivy.yaml # trivy reads trivy.yaml from the working directory; deploy/dockerfile_test.go checks this path
