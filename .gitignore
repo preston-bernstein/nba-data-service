@@ -24,8 +24,7 @@ coverage.out
 # Local snapshot data
 data/snapshots/
 
-# Internal governance docs
-AGENTS*
+# Internal governance docs (AGENTS.md is tracked on purpose)
 CLAUDE*
 docs-internal/
 .gomodcache/
