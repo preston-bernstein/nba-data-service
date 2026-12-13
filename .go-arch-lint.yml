@@ -1,0 +1,68 @@
+# Dependency contract (core-logic pack: cl-core-no-io, cl-deps-inward, cl-feature-independence).
+# Run it: `go-arch-lint check`. Stdlib I/O in the core is banned by depguard in .golangci.yml.
+# Import cycles are a compile error in Go, so cl-no-cycles needs no config here.
+#
+# Rings, inside out. go-arch-lint flags an import between two packages of one component, so each package is its own
+# component and the ring is the name prefix.
+#   core-*      domain types and pure date math: no vendor, no sibling outside core
+#   app-*       the provider port, the poller and the snapshot store: core plus logging and metrics
+#   http-*      handlers and middleware
+#   provider-*  one feature per upstream; they never import each other
+#   wiring      the composition root: the only place that knows every edge
+version: 3
+workdir: internal
+excludeFiles:
+  - "^.*_test\\.go$" # tests may reach across rings to build fixtures
+allow:
+  depOnAnyVendor: false # a component may import only the vendors it lists under canUse
+  deepScan: true
+components:
+  core-teams: { in: domain/teams }
+  core-games: { in: domain/games }
+  core-gamedate: { in: gamedate }
+  logging: { in: logging }
+  metrics: { in: metrics }
+  app-providers: { in: providers }
+  app-poller: { in: poller }
+  app-snapshots: { in: snapshots }
+  http-requestmeta: { in: http/requestmeta }
+  http-middleware: { in: http/middleware }
+  http-handlers: { in: http/handlers }
+  http-router: { in: http }
+  provider-balldontlie: { in: providers/balldontlie }
+  provider-fixture: { in: providers/fixture }
+  config: { in: config }
+  wiring: { in: server }
+  testkit: { in: testkit }
+  teststubs: { in: teststubs }
+vendors:
+  prometheus: { in: github.com/prometheus/** }
+  otel: { in: go.opentelemetry.io/** }
+commonComponents: [] # each component names what it uses under deps
+deps:
+  core-games:
+    mayDependOn: [core-teams]
+  metrics: # the only package that talks to the telemetry SDKs
+    canUse: [prometheus, otel]
+  app-providers:
+    mayDependOn: [core-games, logging, metrics]
+  app-poller:
+    mayDependOn: [core-games, core-teams, core-gamedate, logging, metrics, app-providers]
+  app-snapshots:
+    mayDependOn: [core-games, core-gamedate, logging, app-providers]
+  http-middleware:
+    mayDependOn: [http-requestmeta, logging, metrics]
+  http-handlers:
+    mayDependOn: [core-games, core-gamedate, http-middleware, http-requestmeta, logging, app-poller, app-providers, app-snapshots]
+  http-router:
+    mayDependOn: [http-handlers]
+  provider-balldontlie:
+    mayDependOn: [core-games, core-teams, core-gamedate, app-providers]
+  provider-fixture:
+    mayDependOn: [core-games, core-teams, core-gamedate]
+  wiring:
+    mayDependOn: [core-games, core-gamedate, config, logging, metrics, app-poller, app-providers, app-snapshots, http-router, http-handlers, http-middleware, provider-balldontlie, provider-fixture]
+  testkit:
+    mayDependOn: [core-games, core-teams, metrics, app-poller, app-providers, app-snapshots]
+  teststubs:
+    mayDependOn: [core-games]
