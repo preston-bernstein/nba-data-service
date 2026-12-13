@@ -91,3 +91,17 @@ func TestBuildDatesCoversWholeWindow(t *testing.T) {
 		t.Fatalf("unexpected window: %v", dates)
 	}
 }
+
+func TestBackfillLogsWhenPruneFails(t *testing.T) {
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&buf, nil))
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "games"), []byte("x"), 0o600); err != nil {
+		t.Fatalf("create games file: %v", err)
+	}
+	s := NewSyncer(SyncDeps{Provider: errProvider{err: errors.New("down")}, Writer: NewWriter(dir, 7), Logger: logger}, SyncConfig{Enabled: true, Days: 1, Interval: time.Nanosecond})
+	s.backfill(context.Background(), time.Date(2024, 1, 5, 10, 0, 0, 0, time.UTC))
+	if !strings.Contains(buf.String(), "snapshot prune failed") {
+		t.Fatalf("expected prune failure log, got %s", buf.String())
+	}
+}
