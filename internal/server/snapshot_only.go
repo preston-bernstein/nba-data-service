@@ -7,7 +7,6 @@ import (
 	"github.com/preston-bernstein/nba-data-service/internal/config"
 	"github.com/preston-bernstein/nba-data-service/internal/poller"
 	"github.com/preston-bernstein/nba-data-service/internal/providers"
-	"github.com/preston-bernstein/nba-data-service/internal/snapshots"
 )
 
 // snapshotOnly reports whether the service has no way to fetch games: the balldontlie provider without a key.
@@ -30,7 +29,7 @@ func withSnapshotOnlyMode(cfg config.Config, logger *slog.Logger) config.Config 
 
 // buildPoller returns the poller and its status function. In snapshot-only mode the poller does nothing and
 // the status function is nil, which /ready reads as ready.
-func buildPoller(cfg config.Config, provider providers.GameProvider, writer *snapshots.Writer, opts poller.Options) (Poller, func() poller.Status) {
+func buildPoller(cfg config.Config, provider providers.GameProvider, writer poller.SnapshotWriter, opts poller.Options) (Poller, func() poller.Status) {
 	if snapshotOnly(cfg) {
 		return idlePoller{}, nil
 	}
