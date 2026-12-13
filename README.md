@@ -73,8 +73,10 @@ Defaults come from `internal/config`.
 ### Data freshness
 - With a key, the poller refreshes today and yesterday every `POLL_INTERVAL` and writes both snapshots.
 - With a key and `SNAPSHOT_SYNC_ENABLED=true`, a snapshot sync runs in the background:
-  - On startup, then daily at `SNAPSHOT_DAILY_HOUR` (UTC), it first **deletes every snapshot file**, then refetches today and the 2 days before it, then any missing past and future dates. It waits `SNAPSHOT_SYNC_INTERVAL` (90s) between dates, so a full backfill takes about 20 minutes. Logs: `snapshot sync starting`, `snapshot sync initial backfill complete`.
-  - If a fetch fails during the backfill, that date stays missing until the next run. A bad key therefore empties `/games`.
+  - On startup, then daily at `SNAPSHOT_DAILY_HOUR` (UTC), it refetches every date in the window: the past days, today, and the future days. It waits `SNAPSHOT_SYNC_INTERVAL` (90s) between dates, so a full backfill takes about 20 minutes. Logs: `snapshot sync starting`, `snapshot sync initial backfill complete`.
+  - A date's file is replaced only after its fetch succeeds. The new file is written to a temp file in the same directory, then renamed over the old one.
+  - If a fetch fails (bad or expired key, upstream down, rate limit), the previous snapshot for that date stays and the service logs `snapshot sync fetch failed` with the date and error. `/games` keeps serving the old data.
+  - Files outside the retention window are pruned after the refetch, never before it.
 - Without a key, nothing refreshes. `/games` serves what is on disk and stops answering once the dates leave the 7-day window. `/games/latest` keeps serving the newest saved day.
 
 ### Where it runs
