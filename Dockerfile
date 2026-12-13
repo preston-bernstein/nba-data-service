@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
-ARG GO_VERSION=1.24
+ARG GO_VERSION=1.26
 
-FROM golang:${GO_VERSION}-alpine@sha256:8bee1901f1e530bfb4a7850aa7a479d17ae3a18beb6e09064ed54cfd245b7191 AS builder
+FROM golang:${GO_VERSION}-alpine@sha256:d8fb4fff81351d1107e8cf6e1e542e556dcb78bb55e70631c65813e4a4e685dd AS builder
 WORKDIR /app
 ENV CGO_ENABLED=0 \
     GOCACHE=/app/.cache/go-build
