@@ -5,6 +5,9 @@ info:
   description: HTTP contract for the Go games data service consumed by the Node BFF.
 servers:
   - url: http://localhost:4000
+    description: Local run
+  - url: http://go-feed.nba.svc.cluster.local:4000
+    description: Kubernetes cluster, namespace nba. Only the api pod can reach it.
 paths:
   /health:
     get:
@@ -55,7 +58,7 @@ paths:
             pattern: "^\\d{4}-\\d{2}-\\d{2}$"
       responses:
         "400":
-          description: Missing or invalid date format
+          description: Missing or invalid date format, or a date more than 7 days from today
           content:
             application/json:
               schema:
@@ -96,6 +99,7 @@ paths:
   /games/{id}:
     get:
       summary: Get a game by ID
+      description: Looks only in today's snapshot.
       parameters:
         - name: id
           in: path
