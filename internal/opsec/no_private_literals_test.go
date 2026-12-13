@@ -69,6 +69,25 @@ func TestNoPrivateIPLiteralsInTrackedSource(t *testing.T) {
 	})
 }
 
+// internalInfraPattern matches home-lab names that must not appear in a public
+// repo: Tailscale CGNAT addresses (100.64.0.0/10), internal domains and MagicDNS
+// names, SSH host aliases, NAS volume paths and the private image registry.
+// Like the RFC1918 pattern it is a generic shape, not a list of real values.
+var internalInfraPattern = regexp.MustCompile(
+	`\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])(?:\.\d{1,3}){2}\b|houseoflight|\.ts\.net\b|\b(?:core|edge|agents|backup|media|apps|trading|vault|dev|ci|pve|nas|xps|pihole|desktop)-agent\b|\b(?:gpu-vm|rex-dev)\b|/volume\d\b|\bzot\.`,
+)
+
+// TestNoInternalInfraNamesInTrackedSource fails if a home-lab name reappears in a tracked file.
+func TestNoInternalInfraNamesInTrackedSource(t *testing.T) {
+	scanTrackedLines(t, func(rel string, lineNo int, line string) {
+		for _, match := range internalInfraPattern.FindAllString(line, -1) {
+			t.Errorf("%s:%d: internal infra name %q found in tracked source; "+
+				"use a placeholder such as <registry> or <nas-path>, and keep deployment "+
+				"details in the private infra repo", rel, lineNo, match)
+		}
+	})
+}
+
 // forbiddenAliasesFromEnv parses the comma-separated OPSEC_FORBIDDEN_LITERALS value.
 func forbiddenAliasesFromEnv(raw string) []string {
 	var forbidden []string

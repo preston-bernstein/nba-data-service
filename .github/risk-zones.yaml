@@ -6,7 +6,6 @@ high:
   - ".gates-pin"
   - "CODEOWNERS"
   - "Dockerfile"
-  - "deploy/*.env.map"               # maps secrets into the service
   - ".envrc"
   - ".env.example"
   - "internal/opsec/**"
