@@ -1,9 +1,9 @@
 # Code owners for review and branch protection.
 # Adjust handles/emails as needed.
 
-* @prestonbernstein
-internal/** @prestonbernstein
-api/** @prestonbernstein
-.github/** @prestonbernstein
-Dockerfile @prestonbernstein
-Makefile @prestonbernstein
+* @preston-bernstein
+internal/** @preston-bernstein
+api/** @preston-bernstein
+.github/** @preston-bernstein
+Dockerfile @preston-bernstein
+Makefile @preston-bernstein
