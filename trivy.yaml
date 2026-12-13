@@ -1,0 +1,4 @@
+# Third-party vendored code is not ours to fix. The repo Dockerfile is still scanned.
+scan:
+  skip-dirs:
+    - vendor

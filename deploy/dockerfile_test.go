@@ -24,3 +24,19 @@ func TestImageRunsAsNumericUser1000(t *testing.T) {
 		t.Fatal("the app user is not created with uid 1000")
 	}
 }
+
+// Trivy scans every Dockerfile it finds, including ones inside vendor/ after `go mod vendor`.
+// Those are third-party files, so trivy.yaml skips vendor/ and keeps the repo Dockerfile in scope.
+func TestTrivyConfigSkipsVendorOnly(t *testing.T) {
+	raw, err := os.ReadFile("../trivy.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(raw)
+	if !regexp.MustCompile(`(?m)^\s+-\s+vendor\s*$`).MatchString(text) {
+		t.Fatal("trivy.yaml does not skip vendor/")
+	}
+	if regexp.MustCompile(`(?m)^\s+-\s+(\.|Dockerfile|deploy)\s*$`).MatchString(text) {
+		t.Fatal("trivy.yaml skips the repo's own Dockerfile")
+	}
+}
