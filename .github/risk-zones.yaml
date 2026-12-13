@@ -1,0 +1,18 @@
+# Paths where a mistake costs the most. A change that touches `high` needs a human review.
+# Format and rules: git-workflow pack, git-workflow-detail.md. Every glob must match a tracked file.
+high:
+  - ".github/**"
+  - ".githooks/**"
+  - ".gates-pin"
+  - "CODEOWNERS"
+  - "Dockerfile"
+  - "deploy/*.env.map"               # maps secrets into the service
+  - ".envrc"
+  - ".env.example"
+  - "internal/opsec/**"
+  - "internal/config/**"
+medium:
+  - "internal/server/**"
+  - "internal/http/**"
+  - "internal/providers/**"
+  - "deploy/**"
