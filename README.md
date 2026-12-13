@@ -41,7 +41,7 @@ bash scripts/gates.sh run core gha go docker writing   # the same gates CI runs
 ```
 Set up once per clone: `git config core.hooksPath .githooks`. The pre-commit hook runs the gates. `scripts/gates.sh` downloads the pinned gate bundle (`.gates-pin`) on first use.
 
-CI (`.github/workflows/ci.yml`) runs the tests with coverage, then the gates. `deploy/*_test.go` checks the Dockerfile (numeric non-root `USER`), `trivy.yaml` and the NAS render script.
+CI (`.github/workflows/ci.yml`) runs the tests with coverage, then the gates. `deploy/*_test.go` checks the Dockerfile (numeric non-root `USER`) and `trivy.yaml`.
 
 ### Quick curl (fixture defaults, after the first poll)
 ```sh
@@ -80,31 +80,14 @@ Defaults come from `internal/config`.
 - Without a key, nothing refreshes. `/games` serves what is on disk and stops answering once the dates leave the 7-day window. `/games/latest` keeps serving the newest saved day.
 
 ### Where it runs
-It runs on the home Kubernetes cluster, namespace `nba`, as Deployment and Service `go-feed`. The manifests are in the `home-infra` repo: `kubernetes/apps/nba/go-feed.yaml` (plus `networkpolicy.yaml` and `pvc.yaml`).
-- Image: `zot.k8s.houseoflight.dev/nba/go-feed@sha256:...`, built in the cluster by `kubernetes/build/build.sh nba/go-feed <this checkout>` in `home-infra`. The digest is pinned in `go-feed.yaml`, with this repo's commit in a comment.
-- Ports: `4000` (HTTP) and `9090` (metrics). One replica, strategy `Recreate`, memory limit 256Mi.
-- Runs as uid/gid 1000 with a read-only root filesystem. The `Dockerfile` sets `USER 1000:1000` to match. A 1Gi volume (`go-feed-data`) is mounted at `/app/data`.
-- Env set there: `PROVIDER=balldontlie`, `BALLDONTLIE_BASE_URL`, `BALLDONTLIE_TIMEZONE`, `PORT`, `METRICS_PORT`. `BALLDONTLIE_API_KEY` comes from an optional Secret `nba-balldontlie`. That Secret does not exist today, so the service runs snapshot-only.
-- Caller: the `api` pod (`nba-analytics-hub`) reaches it at `http://go-feed:4000` (`GAMES_SERVICE_URL`). A CiliumNetworkPolicy allows only `api` into port 4000. Egress is HTTPS to public addresses only.
+It ships as a container image. The `Dockerfile` sets `USER 1000:1000`. The service needs a read-only root filesystem and one writable volume at `/app/data`.
+- Image: `<registry>/nba/go-feed@sha256:...`. Build it from the `Dockerfile` in this repo and pin the digest in your deployment.
+- Ports: `4000` (HTTP) and `9090` (metrics). Run one replica with a `Recreate` strategy and a 256Mi memory limit.
+- Env: `PROVIDER=balldontlie`, `BALLDONTLIE_BASE_URL`, `BALLDONTLIE_TIMEZONE`, `PORT`, `METRICS_PORT`. Supply `BALLDONTLIE_API_KEY` from a secret store. Without it the service runs snapshot-only.
+- Caller: the `api` service (`nba-analytics-hub`) reaches it at `http://go-feed:4000` (`GAMES_SERVICE_URL`). Allow only `api` into port 4000. Egress is HTTPS to public addresses only.
 - Probes: liveness `/health`, readiness `/ready`.
 
-Check it (read-only):
-```sh
-export KUBECONFIG=~/.config/homelab/kubeconfig
-kubectl -n nba get deploy,pod -l app=go-feed
-kubectl -n nba logs deploy/go-feed --tail=20
-kubectl -n nba exec deploy/go-feed -- wget -qO- "http://127.0.0.1:4000/games/latest"
-```
-
-Deploy a new version:
-1. Merge to `main`.
-2. In `home-infra`, run `kubernetes/build/build.sh nba/go-feed <this checkout>` and put the printed digest in `kubernetes/apps/nba/go-feed.yaml`.
-3. Merge that PR. Flux applies it.
-
-To turn on live data, store the balldontlie key in OpenBao and add the `nba-balldontlie` ExternalSecret. The steps are in `home-infra/kubernetes/apps/nba/README.md`. Then run `kubectl -n nba rollout restart deploy/go-feed`.
-
-### Legacy NAS env files
-`scripts/render-nas-env.sh` and `deploy/*.env.map` render env files under `/volume1/docker/nba-data/` on the NAS from the vault (`nas/nba-data`): an ingest `.env` and a `postgres.env`. Nothing in this repo reads Postgres, and the cluster does not use these files. They are the old NAS setup. The NAS path is still in the NAS backup list. I could not reach the NAS to check whether anything still runs there. The `nba-infra` repo (old apps VM compose) is archived.
+The deployment manifests and runbooks are kept outside this repo.
 
 ### Structure
 - `cmd/server`: entrypoint.
@@ -112,7 +95,7 @@ To turn on live data, store the balldontlie key in OpenBao and add the `nba-ball
 - `internal/providers`: fixture, balldontlie, retry/limit wrappers.
 - `internal/snapshots`: file store, writer, syncer.
 - `internal/config`, `logging`, `metrics`, `poller`, `server`.
-- `deploy`: tests for the Dockerfile, `trivy.yaml` and the NAS render script.
+- `deploy`: tests for the Dockerfile and `trivy.yaml`.
 
 ### Notes
 - Module: `github.com/preston-bernstein/nba-data-service`. Go 1.24.

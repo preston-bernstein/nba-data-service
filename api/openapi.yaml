@@ -6,8 +6,8 @@ info:
 servers:
   - url: http://localhost:4000
     description: Local run
-  - url: http://go-feed.nba.svc.cluster.local:4000
-    description: Kubernetes cluster, namespace nba. Only the api pod can reach it.
+  - url: http://go-feed:4000
+    description: Internal service address. Only the api service can reach it.
 paths:
   /health:
     get:
