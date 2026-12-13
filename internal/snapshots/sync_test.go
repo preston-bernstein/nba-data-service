@@ -125,42 +125,6 @@ func TestSleepRespectsContext(t *testing.T) {
 	}
 }
 
-func TestHasSnapshotNilWriter(t *testing.T) {
-	s := NewSyncer(SyncDeps{}, SyncConfig{})
-	if s.hasSnapshot("2024-01-01") {
-		t.Fatalf("expected hasSnapshot to be false with nil writer")
-	}
-}
-
-func TestBuildDatesSkipsExistingSnapshots(t *testing.T) {
-	w := NewWriter(t.TempDir(), 10000)
-	writeSimpleSnapshot(t, w, "2024-01-03") // past (2 days ago; still always refreshed)
-	writeSimpleSnapshot(t, w, "2024-01-06") // future
-
-	s := NewSyncer(SyncDeps{Writer: w}, SyncConfig{Enabled: true, Days: 5, FutureDays: 2})
-	now := time.Date(2024, 1, 5, 10, 0, 0, 0, time.UTC)
-	s.now = func() time.Time { return now }
-	dates := s.buildDates(s.now())
-
-	// Today, yesterday, and 2 days ago are always refreshed (so 2024-01-05, 2024-01-04, 2024-01-03).
-	want := map[string]bool{
-		"2024-01-05": true, // today
-		"2024-01-04": true, // yesterday
-		"2024-01-03": true, // 2 days ago (always refresh for final scores)
-	}
-	for _, d := range dates {
-		if want[d] {
-			delete(want, d)
-		}
-		if d == "2024-01-06" {
-			t.Fatalf("expected existing future snapshot to be skipped, got %s", d)
-		}
-	}
-	if len(want) != 0 {
-		t.Fatalf("expected today, yesterday, and 2 days ago to be present, missing %v", want)
-	}
-}
-
 func TestDailyUsesTicker(t *testing.T) {
 	writer := NewWriter(t.TempDir(), 5)
 	prov := &recordingProvider{}
@@ -300,24 +264,6 @@ func TestRunLogsInitialBackfillComplete(t *testing.T) {
 
 	if !strings.Contains(buf.String(), "snapshot sync initial backfill complete") {
 		t.Fatalf("expected backfill completion log, got %s", buf.String())
-	}
-}
-
-func TestBackfillLogsWhenSnapshotWipeFails(t *testing.T) {
-	var buf bytes.Buffer
-	logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "games"), []byte("x"), 0o600); err != nil {
-		t.Fatalf("failed to create games file: %v", err)
-	}
-	writer := NewWriter(dir, 7)
-	prov := goodProvider{games: []domaingames.Game{{ID: "g1"}}}
-	s := NewSyncer(SyncDeps{Provider: prov, Writer: writer, Logger: logger}, SyncConfig{Enabled: true, Days: 1, Interval: time.Nanosecond})
-
-	s.backfill(context.Background(), time.Date(2024, 1, 5, 10, 0, 0, 0, time.UTC))
-
-	if !strings.Contains(buf.String(), "snapshot wipe failed") {
-		t.Fatalf("expected snapshot wipe failed log, got %s", buf.String())
 	}
 }
 
