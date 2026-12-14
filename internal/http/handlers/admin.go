@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"crypto/subtle"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -141,7 +142,8 @@ func (h *AdminHandler) authorize(r *http.Request) bool {
 	if h.token == "" {
 		return false
 	}
-	return r.Header.Get("Authorization") == "Bearer "+h.token
+	// Constant-time compare so response timing does not leak the token.
+	return subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+h.token)) == 1
 }
 
 func clientIP(r *http.Request) string {

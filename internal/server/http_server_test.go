@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/preston-bernstein/nba-data-service/internal/config"
 )
 
 type stubListener struct {
@@ -57,4 +59,14 @@ func TestNetHTTPServerAccessors(t *testing.T) {
 		t.Fatalf("expected handler passthrough")
 	}
 	_ = s.Shutdown(context.Background())
+}
+
+func TestBuildHTTPServerSetsReadHeaderTimeout(t *testing.T) {
+	srv, ok := buildHTTPServer(config.Config{Port: "0"}, nil, nil, http.NewServeMux()).(netHTTPServer)
+	if !ok {
+		t.Fatal("expected a netHTTPServer")
+	}
+	if srv.srv.ReadHeaderTimeout != readHeaderTimeout || srv.srv.ReadHeaderTimeout <= 0 {
+		t.Fatalf("ReadHeaderTimeout = %v", srv.srv.ReadHeaderTimeout)
+	}
 }

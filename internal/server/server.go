@@ -116,14 +116,16 @@ func buildHTTPServer(cfg config.Config, logger *slog.Logger, recorder *metrics.R
 	if logger == nil {
 		logger = logging.NewLogger(logging.Config{})
 	}
-	wrapped := middleware.LoggingMiddleware(logger, recorder, router)
+	limited := middleware.LimitRequests(middleware.Limits{MaxBodyBytes: maxRequestBodyBytes, MaxInFlight: maxInFlightRequests}, router)
+	wrapped := middleware.LoggingMiddleware(logger, recorder, limited)
 
 	srv := &http.Server{
-		Addr:         ":" + cfg.Port,
-		Handler:      wrapped,
-		ReadTimeout:  readTimeout,
-		WriteTimeout: writeTimeout,
-		IdleTimeout:  idleTimeout,
+		Addr:              ":" + cfg.Port,
+		Handler:           wrapped,
+		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      writeTimeout,
+		IdleTimeout:       idleTimeout,
 	}
 
 	return netHTTPServer{srv: srv}
