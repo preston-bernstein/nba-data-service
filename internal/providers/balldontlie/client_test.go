@@ -2,6 +2,7 @@ package balldontlie
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -484,5 +485,26 @@ func TestFetchGamesDedupesByID(t *testing.T) {
 	}
 	if games[0].Score.Home != 120 {
 		t.Fatalf("expected last occurrence to win, got %+v", games[0])
+	}
+}
+
+func TestFetchPageRejectsOversizedBody(t *testing.T) {
+	huge := `{"data":[],"pad":"` + strings.Repeat("a", maxResponseBytes+1024) + `"}`
+	doer := &http.Client{Transport: roundTripperFunc(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(huge)), Header: http.Header{}}, nil
+	})}
+	src := pageSource[int]{
+		doer: doer,
+		buildReq: func(int) (*http.Request, error) {
+			return http.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.invalid", nil)
+		},
+		decode: func(dec *json.Decoder) ([]int, int, error) {
+			var v map[string]any
+			return nil, 0, dec.Decode(&v)
+		},
+		now: time.Now,
+	}
+	if _, _, err := src.fetchPage(1); err == nil {
+		t.Fatal("expected an error for a body over the cap")
 	}
 }

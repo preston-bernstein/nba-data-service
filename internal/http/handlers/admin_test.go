@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	domaingames "github.com/preston-bernstein/nba-data-service/internal/domain/games"
@@ -183,5 +184,31 @@ func TestClientIPFallsBackToRemoteAddr(t *testing.T) {
 func TestClientIPHandlesNilRequest(t *testing.T) {
 	if got := clientIP(nil); got != "" {
 		t.Fatalf("expected empty string for nil request, got %q", got)
+	}
+}
+
+func TestAdminAuthorizeRejectsNearMissTokens(t *testing.T) {
+	h := NewAdminHandler(nil, nil, "secret", nil)
+	for _, header := range []string{"Bearer secre", "Bearer secrets", "bearer secret", "secret", ""} {
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", nil)
+		req.Header.Set("Authorization", header)
+		if h.authorize(req) {
+			t.Fatalf("header %q must not authorize", header)
+		}
+	}
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/", nil)
+	req.Header.Set("Authorization", "Bearer secret")
+	if !h.authorize(req) {
+		t.Fatal("exact token must authorize")
+	}
+}
+
+func TestAdminAuthorizeUsesConstantTimeCompare(t *testing.T) {
+	src, err := os.ReadFile("admin.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(src), "subtle.ConstantTimeCompare") {
+		t.Fatal("admin.go must compare the token with subtle.ConstantTimeCompare")
 	}
 }

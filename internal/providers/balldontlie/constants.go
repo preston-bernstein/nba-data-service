@@ -9,3 +9,6 @@ const (
 	defaultTimezone    = "America/New_York"
 	defaultMaxPages    = 5
 )
+
+// maxResponseBytes caps one upstream page. A real page is far below this.
+const maxResponseBytes = 8 << 20

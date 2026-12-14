@@ -180,7 +180,7 @@ func (s pageSource[T]) fetchPage(page int) ([]T, int, error) {
 		return nil, 0, classifyErrorResponse(resp, body, s.now())
 	}
 
-	return s.decode(json.NewDecoder(resp.Body))
+	return s.decode(json.NewDecoder(io.LimitReader(resp.Body, maxResponseBytes)))
 }
 
 // hasMore reports whether another page follows. Without a total page count, a short page is the last one.
