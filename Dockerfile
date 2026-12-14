@@ -15,8 +15,10 @@ RUN go mod download
 COPY . .
 RUN mkdir -p $GOCACHE && go build -o /app/bin/server ./cmd/server
 
-FROM alpine:3.19@sha256:6baf43584bcb78f2e5847d1de515f23499913ac9f12bdf834811a3145eb11ca1
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 WORKDIR /app
+# Upgrade first: a base digest lags the fixes, and the image scan fails on any fixable HIGH finding.
+RUN apk upgrade --no-cache
 RUN addgroup -S -g 1000 app && adduser -S -u 1000 -G app app
 RUN apk add --no-cache ca-certificates=20261020-r0
 COPY --from=builder /app/bin/server /usr/local/bin/server
