@@ -70,6 +70,9 @@ func (c *Client) FetchGames(ctx context.Context, date string, tz string) ([]doma
 		}
 		mapped := make([]domaingames.Game, 0, len(payload.Data))
 		for _, g := range payload.Data {
+			if err := validateGame(g); err != nil {
+				return nil, 0, err
+			}
 			mapped = append(mapped, mapGame(g))
 		}
 		return mapped, payload.Meta.TotalPages, nil

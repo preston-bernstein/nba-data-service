@@ -257,8 +257,8 @@ func TestFetchGamesRespectsMaxPagesCap(t *testing.T) {
 					"date": "2024-01-01",
 					"datetime": "2024-01-01T00:00:00Z",
 					"status": "Final",
-					"home_team": { "id": 1, "full_name": "Home" },
-					"visitor_team": { "id": 2, "full_name": "Away" },
+					"home_team": { "id": 1, "full_name": "Home", "abbreviation": "HOM" },
+					"visitor_team": { "id": 2, "full_name": "Away", "abbreviation": "AWY" },
 					"home_team_score": 10,
 					"visitor_team_score": 5,
 					"season": 2023
