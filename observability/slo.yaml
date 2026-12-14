@@ -1,0 +1,18 @@
+# Service level objectives for nba-data-service. Schema: logging pack, logging-detail.md.
+# The OpenTelemetry Prometheus exporter serves these metrics on the metrics port (9090), path /metrics.
+schema_version: 1
+service: nba-data-service
+objectives:
+  - name: availability
+    type: availability   # share of requests that do not end in a 5xx
+    target: 99.5
+    window: 30d
+    metric: http_requests_total
+    alert: NbaDataServiceAvailabilityBurn
+  - name: latency
+    type: latency        # share of requests that finish under threshold_ms
+    target: 95
+    threshold_ms: 250
+    window: 30d
+    metric: http_request_duration_ms
+    alert: NbaDataServiceLatencyBurn
