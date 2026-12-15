@@ -9,7 +9,7 @@ import (
 )
 
 // gateOf maps each pack the repo uses to the gate name that scripts/gates.sh runs for it, or to a vendored
-// script path. A pack with an empty gate is not wired yet; each one needs a reason in notWired.
+// script path. Add a pack here when preflight reports it.
 var gateOf = map[string]string{
 	"core":            "core",
 	"layout":          "layout",
@@ -23,9 +23,6 @@ var gateOf = map[string]string{
 	"shell":           "shell",
 	"core-logic":      "scripts/core-logic-validate.sh",
 	"git-workflow":    "scripts/git-workflow-validate.sh",
-}
-
-var notWired = map[string]string{
 }
 
 func readRepoFile(t *testing.T, rel string) string {
@@ -52,12 +49,6 @@ func TestEveryWiredPackHasAGateStepInHookAndCI(t *testing.T) {
 	for _, where := range []string{".githooks/pre-commit", ".github/workflows/ci.yml"} {
 		runs := gateRuns(readRepoFile(t, where))
 		for pack, gate := range gateOf {
-			if gate == "" {
-				if notWired[pack] == "" {
-					t.Errorf("pack %s has no gate and no reason", pack)
-				}
-				continue
-			}
 			if !runs[gate] && (!strings.HasPrefix(gate, "scripts/") || !strings.Contains(readRepoFile(t, where), gate)) {
 				t.Errorf("%s has no `gates.sh run %s` step for the %s pack", where, gate, pack)
 			}
