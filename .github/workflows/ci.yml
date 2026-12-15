@@ -60,9 +60,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha }} # the PR commits, not the merge commit: git-workflow lints them
           persist-credentials: false
           # The writing gate lints the files that changed against main.
           fetch-depth: 0
+
+      - name: Name the branch
+        # git-workflow reads the branch name and ignores origin/<this branch> when it looks for a stacked PR.
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: git switch -c "$HEAD_REF"
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -109,6 +117,15 @@ jobs:
 
       - name: Core logic gate
         run: bash scripts/core-logic-validate.sh .
+
+      - name: Install commitlint
+        run: npm ci --prefix .ci/gate-tools --ignore-scripts --no-audit --no-fund
+
+      - name: Git workflow gate
+        env:
+          GITWF_PR_TITLE: ${{ github.event.pull_request.title }}
+          GITWF_PR_BASE: ${{ github.base_ref }}
+        run: PATH="$PWD/.ci/gate-tools/node_modules/.bin:$PATH" bash scripts/git-workflow-validate.sh .
 
       - name: Observability gate
         # obs-check.py has no gates.sh name yet; it needs PyYAML, which ubuntu-latest ships.

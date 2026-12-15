@@ -1,0 +1,8 @@
+{
+  "name": "gh-runner-gate-tools",
+  "private": true,
+  "description": "Pinned Node tools for the git-workflow gate. Install with npm ci.",
+  "dependencies": {
+    "@commitlint/cli": "21.3.0"
+  }
+}

@@ -8,3 +8,5 @@ bash scripts/gates.sh run core gha go docker writing shell layout repo-governanc
 python3 "$(bash scripts/gates.sh path)/obs-check.py" .
 # core-logic has no gates.sh name yet. It needs go-arch-lint and golangci-lint on PATH.
 bash scripts/core-logic-validate.sh .
+# git-workflow has no gates.sh name yet. commitlint comes from: npm ci --prefix .ci/gate-tools
+PATH="$PWD/.ci/gate-tools/node_modules/.bin:$PATH" bash scripts/git-workflow-validate.sh .
