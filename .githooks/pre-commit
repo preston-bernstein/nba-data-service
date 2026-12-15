@@ -3,4 +3,6 @@
 # CI runs the same gates, because a hook can be skipped. Never commit with --no-verify.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-bash scripts/gates.sh run core gha go docker writing logging
+bash scripts/gates.sh run core gha go docker writing shell layout repo-governance supply-chain logging
+# obs-check.py has no gates.sh name yet. It needs PyYAML.
+python3 "$(bash scripts/gates.sh path)/obs-check.py" .
