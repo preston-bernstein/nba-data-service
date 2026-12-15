@@ -22,11 +22,10 @@ var gateOf = map[string]string{
 	"logging":         "logging",
 	"shell":           "shell",
 	"core-logic":      "scripts/core-logic-validate.sh",
-	"git-workflow":    "",
+	"git-workflow":    "scripts/git-workflow-validate.sh",
 }
 
 var notWired = map[string]string{
-	"git-workflow": "waits for the agent-config release that fixes non-PR runs (after 1.2.2)",
 }
 
 func readRepoFile(t *testing.T, rel string) string {
