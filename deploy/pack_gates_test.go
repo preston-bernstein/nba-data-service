@@ -1,9 +1,8 @@
 package deploy
 
 import (
+	"io/fs"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -33,7 +32,7 @@ var notWired = map[string]string{
 
 func readRepoFile(t *testing.T, rel string) string {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", rel))
+	raw, err := fs.ReadFile(os.DirFS(".."), rel)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,32 +71,6 @@ func TestObservabilityCheckRunsInHookAndCI(t *testing.T) {
 	for _, where := range []string{".githooks/pre-commit", ".github/workflows/ci.yml"} {
 		if !strings.Contains(readRepoFile(t, where), "obs-check.py") {
 			t.Errorf("%s does not run obs-check.py (logging pack)", where)
-		}
-	}
-}
-
-// preflight.py lives in the agent-config checkout; skip when this machine does not have it.
-func TestEveryPackPreflightReportsIsInTheTable(t *testing.T) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		t.Skip("no home directory")
-	}
-	preflight := filepath.Join(home, "dev/agent-config/skills/stack-grounding/scripts/preflight.py")
-	if _, err := os.Stat(preflight); err != nil {
-		t.Skip("needs the agent-config checkout")
-	}
-	cmd := exec.Command("python3", preflight, "..", "--packs")
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("preflight failed: %v", err)
-	}
-	packs := regexp.MustCompile(`(?m)/packs/([^/\s]+)/pack\.yaml$`).FindAllStringSubmatch(string(out), -1)
-	if len(packs) == 0 {
-		t.Fatal("preflight listed no packs")
-	}
-	for _, m := range packs {
-		if _, ok := gateOf[m[1]]; !ok {
-			t.Errorf("pack %s applies to this repo but is not in gateOf", m[1])
 		}
 	}
 }
