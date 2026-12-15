@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/preston-bernstein/nba-data-service/actions/workflows/ci.yml/badge.svg)](https://github.com/preston-bernstein/nba-data-service/actions/workflows/ci.yml)
 [![Coverage](https://codecov.io/gh/preston-bernstein/nba-data-service/branch/main/graph/badge.svg)](https://codecov.io/gh/preston-bernstein/nba-data-service)
-[![Go Version](https://img.shields.io/badge/go-1.24-blue)](https://go.dev/doc/devel/release)
+[![Go Version](https://img.shields.io/badge/go-1.26-blue)](https://go.dev/doc/devel/release)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Go Report Card](https://goreportcard.com/badge/github.com/preston-bernstein/nba-data-service)](https://goreportcard.com/report/github.com/preston-bernstein/nba-data-service)
 
@@ -37,11 +37,11 @@ The default provider is `fixture`: no network calls, fixed sample games. Fixture
 ```sh
 make test        # go test ./...
 make coverage
-bash scripts/gates.sh run core gha go docker writing   # the same gates CI runs
+bash scripts/gates.sh run core gha go docker writing logging   # the same gates CI runs
 ```
 Set up once per clone: `git config core.hooksPath .githooks`. The pre-commit hook runs the gates. `scripts/gates.sh` downloads the pinned gate bundle (`.gates-pin`) on first use.
 
-CI (`.github/workflows/ci.yml`) runs the tests with coverage, then the gates. `deploy/*_test.go` checks the Dockerfile (numeric non-root `USER`) and `trivy.yaml`.
+CI (`.github/workflows/ci.yml`) has five jobs: tests with coverage, the gates, a build, `secret-scan` (gitleaks over the full history) and `image-scan` (builds the image, fails on a fixable CRITICAL or HIGH finding, and checks an SBOM). `deploy/*_test.go` checks the Dockerfile (numeric non-root `USER`), `trivy.yaml` and the CI jobs.
 
 ### Quick curl (fixture defaults, after the first poll)
 ```sh
@@ -60,6 +60,10 @@ Defaults come from `internal/config`.
 - Metrics: `METRICS_ENABLED` (default `true`), `METRICS_PORT` (default `9090`), `OTEL_SERVICE_NAME` (default `nba-data-service`), `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_INSECURE` (default `true`)
 - Snapshots: `SNAPSHOT_SYNC_ENABLED` (default `true`), `SNAPSHOT_SYNC_DAYS` (default `7`), `SNAPSHOT_FUTURE_DAYS` (default `7`), `SNAPSHOT_SYNC_INTERVAL` (default `90s`), `SNAPSHOT_DAILY_HOUR` (UTC hour, default `2`)
 - `ADMIN_TOKEN` enables the refresh endpoint.
+
+### Limits and timeouts
+- Requests: at most 64 in flight (more get `503` with `Retry-After: 1`) and a 1 KiB body cap. Server timeouts: 5 s for headers, 10 s to read and to write, 60 s idle.
+- Upstream: each balldontlie call has a 10 s timeout and an 8 MiB body cap. Paging stops at `BALLDONTLIE_MAX_PAGES`. A rate-limit wrapper spaces provider calls.
 
 ### Postman
 - Collection: `postman/nba-data-service.postman_collection.json`
@@ -98,7 +102,7 @@ The deployment manifests and runbooks are kept outside this repo.
 - `deploy`: tests for the Dockerfile and `trivy.yaml`.
 
 ### Notes
-- Module: `github.com/preston-bernstein/nba-data-service`. Go 1.24.
+- Module: `github.com/preston-bernstein/nba-data-service`. Go 1.26.
 - Use `LOG_FORMAT=text` and `LOG_LEVEL=debug` for local readability.
 - `trivy.yaml` skips `vendor/` so the scan covers only this repo's Dockerfile.
 - Commit style: `docs/COMMIT_CONVENTIONS.md`.
