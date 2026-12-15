@@ -9,7 +9,7 @@ A small Go HTTP service. It serves NBA games from JSON snapshot files. With a ba
 - Build: `make build` (writes `bin/server`). Run: `mkdir -p data/snapshots && make run`.
 - Format: `make fmt`. Module tidy: `make tidy`.
 - The gates (the pack table is in `deploy/pack_gates_test.go`; update it when a pack starts to apply): `bash scripts/gates.sh run core gha go docker writing shell layout repo-governance supply-chain logging`. CI runs the same gates. The first run downloads the bundle pinned in `.gates-pin`.
-- Set up once per clone: `npm ci --prefix .github/gate-tools` (commitlint for the git-workflow gate), then `git config core.hooksPath .githooks`. The hook runs the gates. Never commit with `--no-verify`.
+- Set up once per clone: `npm ci --prefix .ci/gate-tools` (commitlint for the git-workflow gate), then `git config core.hooksPath .githooks`. The hook runs the gates. Never commit with `--no-verify`.
 
 ## Layout
 
