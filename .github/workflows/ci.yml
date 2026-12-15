@@ -91,6 +91,22 @@ jobs:
       - name: Logging gate
         run: bash scripts/gates.sh run logging
 
+      - name: Install go-arch-lint
+        # Pinned release, checked against its sha256 before it is unpacked.
+        env:
+          GAL_VERSION: 1.19.3
+          GAL_SHA256: fe51282173046a0f2d6f97a5d54505bef7e85fbb2090d411e74cbc8a31182db5
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/gal.tgz" \
+            "https://github.com/fe3dback/go-arch-lint/releases/download/v${GAL_VERSION}/go-arch-lint_${GAL_VERSION}_linux_amd64.tar.gz"
+          echo "${GAL_SHA256}  $RUNNER_TEMP/gal.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/gal-bin"
+          tar -xzf "$RUNNER_TEMP/gal.tgz" -C "$RUNNER_TEMP/gal-bin" go-arch-lint
+          echo "$RUNNER_TEMP/gal-bin" >> "$GITHUB_PATH"
+
+      - name: Core logic gate
+        run: bash scripts/core-logic-validate.sh .
+
       - name: Observability gate
         # obs-check.py has no gates.sh name yet; it needs PyYAML, which ubuntu-latest ships.
         run: python3 "$(bash scripts/gates.sh path)/obs-check.py" .

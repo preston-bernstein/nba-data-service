@@ -24,7 +24,7 @@ A small Go HTTP service. It serves NBA games from JSON snapshot files. With a ba
 
 ## Packs that apply
 
-core, go, docker, gha, writing, logging, layout, repo-governance, supply-chain and shell. Not yet wired: core-logic (own change) and git-workflow (waits for the agent-config fix after 1.2.2). Pack rules live in the shared gate bundle, not in this file. Run the gates to see them.
+core, go, docker, gha, writing, logging, layout, repo-governance, supply-chain, shell and core-logic. Not yet wired: git-workflow (waits for the agent-config fix after 1.2.2). Pack rules live in the shared gate bundle, not in this file. Run the gates to see them.
 
 ## Rules
 

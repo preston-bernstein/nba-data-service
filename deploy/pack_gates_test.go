@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// gateOf maps each pack the repo uses to the gate name that scripts/gates.sh runs for it. A pack with
-// an empty gate is not wired yet; each one needs a reason in notWired.
+// gateOf maps each pack the repo uses to the gate name that scripts/gates.sh runs for it, or to a vendored
+// script path. A pack with an empty gate is not wired yet; each one needs a reason in notWired.
 var gateOf = map[string]string{
 	"core":            "core",
 	"layout":          "layout",
@@ -21,12 +21,11 @@ var gateOf = map[string]string{
 	"go":              "go",
 	"logging":         "logging",
 	"shell":           "shell",
-	"core-logic":      "",
+	"core-logic":      "scripts/core-logic-validate.sh",
 	"git-workflow":    "",
 }
 
 var notWired = map[string]string{
-	"core-logic":   "wired in its own change",
 	"git-workflow": "waits for the agent-config release that fixes non-PR runs (after 1.2.2)",
 }
 
@@ -60,7 +59,7 @@ func TestEveryWiredPackHasAGateStepInHookAndCI(t *testing.T) {
 				}
 				continue
 			}
-			if !runs[gate] {
+			if !runs[gate] && (!strings.HasPrefix(gate, "scripts/") || !strings.Contains(readRepoFile(t, where), gate)) {
 				t.Errorf("%s has no `gates.sh run %s` step for the %s pack", where, gate, pack)
 			}
 		}
