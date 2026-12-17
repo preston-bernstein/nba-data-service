@@ -4,6 +4,7 @@ import (
 	"context"
 	cryptorand "crypto/rand"
 	"fmt"
+	"io"
 	"log/slog"
 	"math/big"
 	"time"
@@ -58,7 +59,7 @@ func NewRetryingProvider(inner GameProvider, cfg RetryConfig) GameProvider {
 		cfg.Name = defaultProviderName(inner)
 	}
 	if cfg.RNG == nil {
-		cfg.RNG = cryptoJitter{}
+		cfg.RNG = cryptoJitter{reader: cryptorand.Reader}
 	}
 
 	return &retryingProvider{
@@ -87,15 +88,15 @@ type JitterSource interface {
 }
 
 // cryptoJitter draws from the system entropy source, so the default needs no seed.
-type cryptoJitter struct{}
+type cryptoJitter struct{ reader io.Reader }
 
 // Int63n returns a value in [0, n). It returns 0 when n is not positive or the system source fails,
 // which only removes the jitter and never breaks a retry.
-func (cryptoJitter) Int63n(n int64) int64 {
+func (c cryptoJitter) Int63n(n int64) int64 {
 	if n <= 0 {
 		return 0
 	}
-	v, err := cryptorand.Int(cryptorand.Reader, big.NewInt(n))
+	v, err := cryptorand.Int(c.reader, big.NewInt(n))
 	if err != nil {
 		return 0
 	}

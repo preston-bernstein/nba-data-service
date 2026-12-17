@@ -1,6 +1,10 @@
 package providers
 
-import "testing"
+import (
+	cryptorand "crypto/rand"
+	"errors"
+	"testing"
+)
 
 // seededJitter is a small deterministic JitterSource (splitmix64) for tests.
 type seededJitter struct{ state uint64 }
@@ -22,7 +26,7 @@ func (s *seededJitter) Int63n(n int64) int64 {
 }
 
 func TestCryptoJitterStaysInRange(t *testing.T) {
-	var src cryptoJitter
+	src := cryptoJitter{reader: cryptorand.Reader}
 	if got := src.Int63n(0); got != 0 {
 		t.Fatalf("expected 0 for a non-positive bound, got %d", got)
 	}
@@ -43,5 +47,16 @@ func TestSeededJitterIsDeterministic(t *testing.T) {
 	}
 	if got := a.Int63n(-1); got != 0 {
 		t.Fatalf("expected 0 for a non-positive bound, got %d", got)
+	}
+}
+
+type failingReader struct{}
+
+func (failingReader) Read([]byte) (int, error) { return 0, errors.New("no entropy") }
+
+func TestCryptoJitterFallsBackToZeroWhenEntropyFails(t *testing.T) {
+	src := cryptoJitter{reader: failingReader{}}
+	if got := src.Int63n(10); got != 0 {
+		t.Fatalf("expected 0 when the entropy source fails, got %d", got)
 	}
 }
