@@ -2,9 +2,11 @@ package providers
 
 import (
 	"context"
+	cryptorand "crypto/rand"
 	"fmt"
+	"io"
 	"log/slog"
-	"math/rand"
+	"math/big"
 	"time"
 
 	"github.com/preston-bernstein/nba-data-service/internal/domain/games"
@@ -27,7 +29,7 @@ type retryingProvider struct {
 	providerName string
 	maxAttempts  int
 	backoffFn    backoffFunc
-	rng          *rand.Rand
+	rng          JitterSource
 }
 
 // RetryConfig tunes a retrying provider. Zero values select the defaults.
@@ -42,7 +44,7 @@ type RetryConfig struct {
 	// Backoff defaults to defaultBackoff when <= 0.
 	Backoff time.Duration
 	// RNG drives the jitter; inject one for deterministic tests.
-	RNG *rand.Rand
+	RNG JitterSource
 }
 
 // NewRetryingProvider wraps the given provider with retries, using the defaults for any zero config value.
@@ -57,7 +59,7 @@ func NewRetryingProvider(inner GameProvider, cfg RetryConfig) GameProvider {
 		cfg.Name = defaultProviderName(inner)
 	}
 	if cfg.RNG == nil {
-		cfg.RNG = newJitterRNG(time.Now().UnixNano())
+		cfg.RNG = cryptoJitter{reader: cryptorand.Reader}
 	}
 
 	return &retryingProvider{
@@ -80,9 +82,25 @@ func defaultProviderName(inner GameProvider) string {
 	return fmt.Sprintf("%T", inner)
 }
 
-// newJitterRNG seeds the retry jitter source. Jitter only spreads out retries; it is not a security value.
-func newJitterRNG(seed int64) *rand.Rand {
-	return rand.New(rand.NewSource(seed)) //nolint:gosec // no other option: G404: retry jitter, not a security value
+// JitterSource returns a value in [0, n). It spreads out retries and is not a security value.
+type JitterSource interface {
+	Int63n(n int64) int64
+}
+
+// cryptoJitter draws from the system entropy source, so the default needs no seed.
+type cryptoJitter struct{ reader io.Reader }
+
+// Int63n returns a value in [0, n). It returns 0 when n is not positive or the system source fails,
+// which only removes the jitter and never breaks a retry.
+func (c cryptoJitter) Int63n(n int64) int64 {
+	if n <= 0 {
+		return 0
+	}
+	v, err := cryptorand.Int(c.reader, big.NewInt(n))
+	if err != nil {
+		return 0
+	}
+	return v.Int64()
 }
 
 func (r *retryingProvider) FetchGames(ctx context.Context, date string, tz string) ([]games.Game, error) {
