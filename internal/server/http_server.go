@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 )
@@ -21,10 +22,19 @@ type netHTTPServer struct {
 
 func (s netHTTPServer) ListenAndServe() error {
 	if s.listener != nil {
-		return s.srv.Serve(s.listener) //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+		return wrapServeError("serve", s.srv.Serve(s.listener))
 	}
-	return s.srv.ListenAndServe() //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+	return wrapServeError("listen and serve", s.srv.ListenAndServe())
 }
-func (s netHTTPServer) Shutdown(ctx context.Context) error { return s.srv.Shutdown(ctx) } //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
-func (s netHTTPServer) Addr() string                       { return s.srv.Addr }
-func (s netHTTPServer) Handler() http.Handler              { return s.srv.Handler }
+func (s netHTTPServer) Shutdown(ctx context.Context) error {
+	return wrapServeError("shut down", s.srv.Shutdown(ctx))
+}
+func (s netHTTPServer) Addr() string          { return s.srv.Addr }
+func (s netHTTPServer) Handler() http.Handler { return s.srv.Handler }
+
+func wrapServeError(what string, err error) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("%s: %w", what, err)
+}

@@ -2,6 +2,7 @@ package providers
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"log/slog"
@@ -41,14 +42,18 @@ func (p *rateLimitedProvider) FetchGames(ctx context.Context, date string, tz st
 	select {
 	case <-ctx.Done():
 		p.log(ctx, slog.LevelWarn, "rate-limited fetch canceled")
-		return nil, ctx.Err() //nolint:wrapcheck // context error is returned as is; wrapping changes its message and identity
+		return nil, fmt.Errorf("wait for rate limit: %w", ctx.Err())
 	case <-p.ticker.C:
 	}
 	p.log(ctx, slog.LevelInfo, "rate-limited provider fetch",
 		slog.String("date", date),
 		slog.String("tz", tz),
 	)
-	return p.next.FetchGames(ctx, date, tz) //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+	games, err := p.next.FetchGames(ctx, date, tz)
+	if err != nil {
+		return nil, fmt.Errorf("fetch games: %w", err)
+	}
+	return games, nil
 }
 
 func (p *rateLimitedProvider) log(ctx context.Context, level slog.Level, msg string, args ...any) {

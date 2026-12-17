@@ -79,7 +79,7 @@ func (s *FSStore) LatestGames() (domaingames.TodayResponse, error) {
 		if errors.Is(err, os.ErrNotExist) {
 			return domaingames.TodayResponse{}, ErrNoSnapshots
 		}
-		return domaingames.TodayResponse{}, err //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+		return domaingames.TodayResponse{}, fmt.Errorf("read games directory: %w", err)
 	}
 	dates := make([]string, 0, len(entries))
 	for _, e := range entries {

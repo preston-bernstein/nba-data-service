@@ -3,6 +3,7 @@ package providers
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -62,4 +63,28 @@ func TestRateLimitedProviderDefaultsInterval(t *testing.T) {
 		t.Fatalf("expected default interval 1m, got %s", rl.interval)
 	}
 	rl.Close()
+}
+
+func TestRateLimitedProviderWrapsInnerError(t *testing.T) {
+	cause := errors.New("upstream down")
+	rl := NewRateLimitedProvider(&teststubs.StubProvider{Err: cause}, time.Millisecond, nil)
+
+	_, err := rl.FetchGames(context.Background(), "2024-01-01", "")
+	if !errors.Is(err, cause) {
+		t.Fatalf("expected the cause to stay reachable, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "fetch games") {
+		t.Fatalf("expected message to name the step, got %q", err)
+	}
+}
+
+func TestRateLimitedProviderCancelMessageNamesWait(t *testing.T) {
+	rl := NewRateLimitedProvider(&teststubs.StubProvider{}, time.Minute, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	_, err := rl.FetchGames(ctx, "2024-01-01", "")
+	if !strings.Contains(err.Error(), "wait for rate limit") {
+		t.Fatalf("expected message to name the step, got %q", err)
+	}
 }

@@ -66,7 +66,7 @@ func (c *Client) FetchGames(ctx context.Context, date string, tz string) ([]doma
 	decode := func(dec *json.Decoder) ([]domaingames.Game, int, error) {
 		var payload gamesResponse
 		if err := dec.Decode(&payload); err != nil {
-			return nil, 0, err //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+			return nil, 0, fmt.Errorf("decode games response: %w", err)
 		}
 		mapped := make([]domaingames.Game, 0, len(payload.Data))
 		for _, g := range payload.Data {
@@ -95,7 +95,7 @@ func (c *Client) FetchGames(ctx context.Context, date string, tz string) ([]doma
 func (c *Client) buildRequest(ctx context.Context, date string, page int, loc *time.Location) (*http.Request, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/games", nil)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+		return nil, fmt.Errorf("build games request: %w", err)
 	}
 
 	q := req.URL.Query()
@@ -172,7 +172,7 @@ func (s pageSource[T]) fetchPage(page int) ([]T, int, error) {
 
 	resp, err := s.doer.Do(req)
 	if err != nil {
-		return nil, 0, err //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+		return nil, 0, fmt.Errorf("send games request: %w", err)
 	}
 	defer func() {
 		_ = resp.Body.Close()
@@ -203,7 +203,7 @@ func (s pageSource[T]) wait(ctx context.Context) error {
 	}
 	select {
 	case <-ctx.Done():
-		return ctx.Err() //nolint:wrapcheck // context error is returned as is; wrapping changes its message and identity
+		return fmt.Errorf("wait for next page: %w", ctx.Err())
 	case <-time.After(s.pageDelay):
 		return nil
 	}

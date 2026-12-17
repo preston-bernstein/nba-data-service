@@ -678,3 +678,21 @@ func (b *syncBuffer) String() string {
 	defer b.mu.Unlock()
 	return b.buf.String()
 }
+
+func TestBuildMetricsServerSetsTimeouts(t *testing.T) {
+	cfg := config.Config{Metrics: config.MetricsConfig{Enabled: true, Port: "0"}}
+	orig := metricsSetup
+	defer func() { metricsSetup = orig }()
+	metricsSetup = func(ctx context.Context, cfg metrics.TelemetryConfig) (*metrics.Recorder, http.Handler, func(context.Context) error, error) {
+		return metrics.NewRecorder(), http.NewServeMux(), func(context.Context) error { return nil }, nil
+	}
+
+	_, srv, _ := buildMetrics(cfg, slog.New(slog.DiscardHandler), nil)
+	netSrv, ok := srv.(netHTTPServer)
+	if !ok {
+		t.Fatal("expected a netHTTPServer")
+	}
+	if netSrv.srv.ReadHeaderTimeout != metricsReadHeaderTimeout || netSrv.srv.IdleTimeout != idleTimeout {
+		t.Fatalf("timeouts = %v, %v", netSrv.srv.ReadHeaderTimeout, netSrv.srv.IdleTimeout)
+	}
+}
