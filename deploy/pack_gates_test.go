@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -56,10 +57,33 @@ func TestEveryWiredPackHasAGateStepInHookAndCI(t *testing.T) {
 	}
 }
 
-func TestObservabilityCheckRunsInHookAndCI(t *testing.T) {
+// Bundle 1.3.6 made the logging gate run obs-check itself, so a separate obs-check step runs it twice.
+func TestLoggingGateRunsObsCheckOnceInHookAndCI(t *testing.T) {
 	for _, where := range []string{".githooks/pre-commit", ".github/workflows/ci.yml"} {
-		if !strings.Contains(readRepoFile(t, where), "obs-check.py") {
-			t.Errorf("%s does not run obs-check.py (logging pack)", where)
+		text := readRepoFile(t, where)
+		if !gateRuns(text)["logging"] {
+			t.Errorf("%s does not run the logging gate", where)
 		}
+		if strings.Contains(text, "obs-check.py") {
+			t.Errorf("%s runs obs-check.py as a second step", where)
+		}
+	}
+}
+
+func TestGatesPinIsNewEnoughForLoggingToRunObsCheck(t *testing.T) {
+	match := regexp.MustCompile(`(?m)^GATES_VERSION=(\d+)\.(\d+)\.(\d+)$`).FindStringSubmatch(readRepoFile(t, ".gates-pin"))
+	if match == nil {
+		t.Fatal(".gates-pin has no GATES_VERSION")
+	}
+	version := 0
+	for _, part := range match[1:] {
+		n, err := strconv.Atoi(part)
+		if err != nil {
+			t.Fatal(err)
+		}
+		version = version*1000 + n
+	}
+	if version < 1003006 {
+		t.Errorf("the logging gate runs obs-check only from bundle 1.3.6, pin is %s", match[0])
 	}
 }
