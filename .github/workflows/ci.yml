@@ -79,7 +79,7 @@ jobs:
           cache: true
 
       - name: Install gate tools
-        run: bash scripts/gates.sh install core gha go docker writing shell
+        run: bash scripts/gates.sh install core gha go docker writing shell logging
 
       - name: Core gate
         run: bash scripts/gates.sh run core
