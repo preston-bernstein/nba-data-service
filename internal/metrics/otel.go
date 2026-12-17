@@ -110,7 +110,16 @@ type otelInstruments struct {
 }
 
 func prometheusComponents() (sdkmetric.Reader, http.Handler, error) {
-	reg := prometheus.NewRegistry()
+	return prometheusComponentsOn(prometheus.NewRegistry())
+}
+
+// prometheusRegistry is the registry the exporter registers on and the handler serves.
+type prometheusRegistry interface {
+	prometheus.Registerer
+	prometheus.Gatherer
+}
+
+func prometheusComponentsOn(reg prometheusRegistry) (sdkmetric.Reader, http.Handler, error) {
 	promExp, err := promexporter.New(promexporter.WithRegisterer(reg))
 	if err != nil {
 		return nil, nil, fmt.Errorf("create prometheus exporter: %w", err)

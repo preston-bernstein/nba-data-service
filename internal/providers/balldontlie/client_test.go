@@ -508,3 +508,52 @@ func TestFetchPageRejectsOversizedBody(t *testing.T) {
 		t.Fatal("expected an error for a body over the cap")
 	}
 }
+
+func TestFetchGamesWrapsTransportError(t *testing.T) {
+	cause := errors.New("connection refused")
+	client := NewClient(Config{
+		BaseURL: "http://example.com",
+		HTTPClient: &http.Client{Transport: roundTripperFunc(func(*http.Request) (*http.Response, error) {
+			return nil, cause
+		})},
+	})
+
+	_, err := client.FetchGames(context.Background(), "2024-01-02", "")
+	if !errors.Is(err, cause) {
+		t.Fatalf("expected the cause to stay reachable, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "send games request") {
+		t.Fatalf("expected message to name the step, got %q", err)
+	}
+}
+
+func TestBuildRequestWrapsBadBaseURL(t *testing.T) {
+	client := NewClient(Config{BaseURL: "http://bad host"})
+	client.baseURL = "http://bad\x7fhost"
+
+	_, err := client.buildRequest(context.Background(), "2024-01-02", 1, time.UTC)
+	if err == nil {
+		t.Fatal("expected a request error")
+	}
+	var urlErr *url.Error
+	if !errors.As(err, &urlErr) {
+		t.Fatalf("expected the cause to stay reachable, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "build games request") {
+		t.Fatalf("expected message to name the step, got %q", err)
+	}
+}
+
+func TestPageWaitWrapsContextError(t *testing.T) {
+	src := pageSource[int]{pageDelay: time.Hour}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	err := src.wait(ctx)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected the cause to stay reachable, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "wait for next page") {
+		t.Fatalf("expected message to name the step, got %q", err)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -251,4 +252,18 @@ func (f *rateLimitThenSuccessProvider) FetchGames(ctx context.Context, date stri
 		}
 	}
 	return []games.Game{{ID: "ok"}}, nil
+}
+
+func TestRetryingProviderSleepWrapsContextError(t *testing.T) {
+	rp := &retryingProvider{rng: newJitterRNG(1)}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	err := rp.sleep(ctx, time.Hour)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected the cause to stay reachable, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "wait for retry") {
+		t.Fatalf("expected message to name the step, got %q", err)
+	}
 }

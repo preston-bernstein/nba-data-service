@@ -1,6 +1,8 @@
 package gamedate
 
 import (
+	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -41,5 +43,19 @@ func TestResolveLocationInvalidNameFallsBackToUTC(t *testing.T) {
 	loc := ResolveLocation("Not/AZone")
 	if loc != time.UTC {
 		t.Fatalf("expected UTC fallback, got %v", loc)
+	}
+}
+
+func TestParseDateErrorNamesWhatFailed(t *testing.T) {
+	_, err := ParseDate("not-a-date")
+	if err == nil {
+		t.Fatal("expected a parse error")
+	}
+	var parseErr *time.ParseError
+	if !errors.As(err, &parseErr) {
+		t.Fatalf("expected the cause to stay reachable, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "parse date") {
+		t.Fatalf("expected message to name the step, got %q", err)
 	}
 }

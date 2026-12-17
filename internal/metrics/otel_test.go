@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/metric/noop"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
@@ -349,5 +351,24 @@ func TestSetupFailsWhenInstrumentFactoryErrors(t *testing.T) {
 
 	if _, _, _, err := Setup(context.Background(), TelemetryConfig{Enabled: true}); err == nil {
 		t.Fatalf("expected setup to fail when instrument factory errors")
+	}
+}
+
+type failingRegistry struct {
+	*prometheus.Registry
+	err error
+}
+
+func (f failingRegistry) Register(prometheus.Collector) error { return f.err }
+
+func TestPrometheusComponentsWrapsRegisterError(t *testing.T) {
+	cause := errors.New("register failed")
+
+	_, _, err := prometheusComponentsOn(failingRegistry{Registry: prometheus.NewRegistry(), err: cause})
+	if !errors.Is(err, cause) {
+		t.Fatalf("expected the cause to stay reachable, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "create prometheus exporter") {
+		t.Fatalf("expected message to name the step, got %q", err)
 	}
 }
