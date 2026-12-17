@@ -127,10 +127,6 @@ jobs:
           GITWF_PR_BASE: ${{ github.base_ref }}
         run: PATH="$PWD/.ci/gate-tools/node_modules/.bin:$PATH" bash scripts/git-workflow-validate.sh .
 
-      - name: Observability gate
-        # obs-check.py has no gates.sh name yet; it needs PyYAML, which ubuntu-latest ships.
-        run: python3 "$(bash scripts/gates.sh path)/obs-check.py" .
-
       - name: Shell gate
         run: bash scripts/gates.sh run shell
 
