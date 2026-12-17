@@ -2,6 +2,7 @@ package poller
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"sync"
 	"time"
@@ -144,7 +145,7 @@ func (p *Poller) Stop(ctx context.Context) error {
 	case <-p.stopped:
 		return nil
 	case <-ctx.Done():
-		return ctx.Err() //nolint:wrapcheck // context error is returned as is; wrapping changes its message and identity
+		return fmt.Errorf("wait for poller to stop: %w", ctx.Err())
 	}
 }
 

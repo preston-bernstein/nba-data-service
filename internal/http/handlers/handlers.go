@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	nethttp "net/http"
 	"net/url"
@@ -197,5 +198,9 @@ func (h *Handler) loadSnapshot(date string) (domaingames.TodayResponse, error) {
 	if h.snaps == nil {
 		return domaingames.TodayResponse{}, errors.New("snapshot store not configured")
 	}
-	return h.snaps.LoadGames(date) //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+	games, err := h.snaps.LoadGames(date)
+	if err != nil {
+		return domaingames.TodayResponse{}, fmt.Errorf("load games snapshot: %w", err)
+	}
+	return games, nil
 }

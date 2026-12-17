@@ -332,3 +332,24 @@ func TestWriteSnapshotRenameError(t *testing.T) {
 		t.Fatalf("expected rename error when target is a directory")
 	}
 }
+
+func TestWriterKeepsSnapshotsPrivateToTheService(t *testing.T) {
+	dir := t.TempDir()
+	w := NewWriter(dir, 10)
+	date := gamedate.FormatDate(time.Now())
+	if err := w.WriteGamesSnapshot(date, domaingames.TodayResponse{Date: date, Games: []domaingames.Game{{ID: "a"}}}); err != nil {
+		t.Fatalf("write snapshot failed: %v", err)
+	}
+
+	dirInfo, err := os.Stat(filepath.Join(dir, "games"))
+	if err != nil {
+		t.Fatalf("stat dir: %v", err)
+	}
+	fileInfo, err := os.Stat(filepath.Join(dir, "games", date+".json"))
+	if err != nil {
+		t.Fatalf("stat file: %v", err)
+	}
+	if dirInfo.Mode().Perm()&0o027 != 0 || fileInfo.Mode().Perm()&0o077 != 0 {
+		t.Fatalf("modes too open: dir %v file %v", dirInfo.Mode().Perm(), fileInfo.Mode().Perm())
+	}
+}

@@ -2,6 +2,7 @@ package metrics
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -61,7 +62,7 @@ func Setup(ctx context.Context, cfg TelemetryConfig) (*Recorder, http.Handler, f
 		resource.WithAttributes(semconv.ServiceName(cfg.ServiceName)),
 	)
 	if err != nil {
-		return nil, nil, nil, err //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+		return nil, nil, nil, fmt.Errorf("create metrics resource: %w", err)
 	}
 
 	opts = append(opts, sdkmetric.WithResource(res))
@@ -88,7 +89,7 @@ func buildOTLPReader(ctx context.Context, endpoint string, insecure bool) (sdkme
 	}
 	otlpExp, err := otlpmetrichttp.New(ctx, otlpOpts...)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+		return nil, fmt.Errorf("create otlp metric exporter: %w", err)
 	}
 	return sdkmetric.NewPeriodicReader(otlpExp, sdkmetric.WithInterval(15*time.Second)), nil
 }
@@ -112,7 +113,7 @@ func prometheusComponents() (sdkmetric.Reader, http.Handler, error) {
 	reg := prometheus.NewRegistry()
 	promExp, err := promexporter.New(promexporter.WithRegisterer(reg))
 	if err != nil {
-		return nil, nil, err //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+		return nil, nil, fmt.Errorf("create prometheus exporter: %w", err)
 	}
 	return promExp, promhttp.HandlerFor(reg, promhttp.HandlerOpts{}), nil
 }

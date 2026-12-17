@@ -82,7 +82,7 @@ func defaultProviderName(inner GameProvider) string {
 
 // newJitterRNG seeds the retry jitter source. Jitter only spreads out retries; it is not a security value.
 func newJitterRNG(seed int64) *rand.Rand {
-	return rand.New(rand.NewSource(seed)) //nolint:gosec // G404: retry jitter, not a security value
+	return rand.New(rand.NewSource(seed)) //nolint:gosec // no other option: G404: retry jitter, not a security value
 }
 
 func (r *retryingProvider) FetchGames(ctx context.Context, date string, tz string) ([]games.Game, error) {
@@ -105,7 +105,7 @@ func (r *retryingProvider) FetchGames(ctx context.Context, date string, tz strin
 		lastErr = err
 
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return nil, ctxErr //nolint:wrapcheck // context error is returned as is; wrapping changes its message and identity
+			return nil, fmt.Errorf("fetch canceled: %w", ctxErr)
 		}
 
 		if attempt == r.maxAttempts {
@@ -161,7 +161,7 @@ func (r *retryingProvider) sleep(ctx context.Context, delay time.Duration) error
 
 	select {
 	case <-ctx.Done():
-		return ctx.Err() //nolint:wrapcheck // context error is returned as is; wrapping changes its message and identity
+		return fmt.Errorf("wait for retry: %w", ctx.Err())
 	case <-timer.C:
 		return nil
 	}

@@ -239,15 +239,20 @@ func buildMetrics(cfg config.Config, logger *slog.Logger, recorder *metrics.Reco
 	var metricsSrv httpServer
 	if handler != nil && recCfg.Enabled {
 		metricsSrv = netHTTPServer{
-			srv: &http.Server{ //nolint:gosec // metrics server has no timeouts today; adding one changes how slow clients are served
-				Addr:    ":" + recCfg.Port,
-				Handler: handler,
+			srv: &http.Server{
+				Addr:              ":" + recCfg.Port,
+				Handler:           handler,
+				ReadHeaderTimeout: metricsReadHeaderTimeout,
+				IdleTimeout:       idleTimeout,
 			},
 		}
 	}
 
 	return rec, metricsSrv, shutdown
 }
+
+// Prometheus scrapes are small and fast, so slow or idle clients are cut off.
+const metricsReadHeaderTimeout = 10 * time.Second
 
 func launchServer(name string, srv httpServer, logger *slog.Logger, onError func(error)) {
 	go func() {

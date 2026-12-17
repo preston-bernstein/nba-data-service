@@ -97,8 +97,8 @@ func (w *Writer) writeSnapshot(kind snapshotKind, date string, payload any, page
 		pageNum = page[0]
 	}
 	target := w.snapshotPath(kind, date, pageNum)
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil { //nolint:gosec // snapshot directories keep their current mode for other readers; a tighter mode changes access
-		return err //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+	if err := os.MkdirAll(filepath.Dir(target), 0o750); err != nil {
+		return fmt.Errorf("create snapshot directory: %w", err)
 	}
 
 	data, err := encodeJSON(payload)
@@ -159,7 +159,7 @@ func (w *Writer) listDates(kind snapshotKind) ([]string, error) {
 		if os.IsNotExist(err) {
 			return []string{}, nil
 		}
-		return nil, err //nolint:wrapcheck // error text is logged and shown to callers as is; wrapping changes it
+		return nil, fmt.Errorf("list snapshot directory: %w", err)
 	}
 	var (
 		dates []string
