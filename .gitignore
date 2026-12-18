@@ -29,4 +29,3 @@ CLAUDE*
 docs-internal/
 .gomodcache/
 data/
-.ci/gate-tools/node_modules/
