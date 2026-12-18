@@ -1,1 +1,1 @@
-sc-licenses go.sum # go.sum carries no license data; the repo has few direct dependencies (prometheus, otel; Apache-2.0) and licenses are reviewed in the SBOM job
+sc-licenses pgregory.net/rapid # MPL-2.0 (allowed); its LICENSE heading has no comma, which supply-chain-licenses.py does not match yet
