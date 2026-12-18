@@ -1,1 +1,0 @@
-sc-licenses pgregory.net/rapid # MPL-2.0 (allowed); its LICENSE heading has no comma, which supply-chain-licenses.py does not match yet
