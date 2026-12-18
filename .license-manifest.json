@@ -1,4 +1,6 @@
 {
+ "dev": [],
+ "distribution": "shipped",
  "generated_by": "supply-chain-licenses.py",
  "lockfile": "go.sum",
  "packages": {
@@ -37,7 +39,7 @@
   "google.golang.org/grpc@v1.85.1": "Apache-2.0",
   "google.golang.org/protobuf@v1.36.12": "BSD-3-Clause",
   "gopkg.in/yaml.v3@v3.0.1": "Apache-2.0 AND MIT",
-  "pgregory.net/rapid@v1.3.0": "UNKNOWN"
+  "pgregory.net/rapid@v1.3.0": "MPL-2.0"
  },
- "schema": 1
+ "schema": 2
 }
