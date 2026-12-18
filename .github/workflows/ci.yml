@@ -116,16 +116,16 @@ jobs:
           echo "$(dirname "$bundle")/tools-$(basename "$bundle")/bin" >> "$GITHUB_PATH"
 
       - name: Core logic gate
-        run: bash scripts/core-logic-validate.sh .
+        run: bash scripts/gates.sh run core-logic
 
       - name: Install commitlint
-        run: npm ci --prefix .ci/gate-tools --ignore-scripts --no-audit --no-fund
+        run: bash scripts/gates.sh install git-workflow
 
       - name: Git workflow gate
         env:
           GITWF_PR_TITLE: ${{ github.event.pull_request.title }}
           GITWF_PR_BASE: ${{ github.base_ref }}
-        run: PATH="$PWD/.ci/gate-tools/node_modules/.bin:$PATH" bash scripts/git-workflow-validate.sh .
+        run: bash scripts/gates.sh run git-workflow -- .
 
       - name: Shell gate
         run: bash scripts/gates.sh run shell

@@ -9,8 +9,7 @@ import (
 	"testing"
 )
 
-// gateOf maps each pack the repo uses to the gate name that scripts/gates.sh runs for it, or to a vendored
-// script path. Add a pack here when preflight reports it.
+// gateOf maps each pack the repo uses to the gate name that scripts/gates.sh runs for it. Add a pack here when preflight reports it.
 var gateOf = map[string]string{
 	"core":            "core",
 	"layout":          "layout",
@@ -22,8 +21,8 @@ var gateOf = map[string]string{
 	"go":              "go",
 	"logging":         "logging",
 	"shell":           "shell",
-	"core-logic":      "scripts/core-logic-validate.sh",
-	"git-workflow":    "scripts/git-workflow-validate.sh",
+	"core-logic":      "core-logic",
+	"git-workflow":    "git-workflow",
 }
 
 func readRepoFile(t *testing.T, rel string) string {
@@ -50,7 +49,7 @@ func TestEveryWiredPackHasAGateStepInHookAndCI(t *testing.T) {
 	for _, where := range []string{".githooks/pre-commit", ".github/workflows/ci.yml"} {
 		runs := gateRuns(readRepoFile(t, where))
 		for pack, gate := range gateOf {
-			if !runs[gate] && (!strings.HasPrefix(gate, "scripts/") || !strings.Contains(readRepoFile(t, where), gate)) {
+			if !runs[gate] {
 				t.Errorf("%s has no `gates.sh run %s` step for the %s pack", where, gate, pack)
 			}
 		}

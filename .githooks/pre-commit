@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 bash scripts/gates.sh run core gha go docker writing shell layout repo-governance supply-chain logging
-# core-logic has no gates.sh name yet. It needs go-arch-lint and golangci-lint on PATH.
-bash scripts/core-logic-validate.sh .
-# git-workflow has no gates.sh name yet. commitlint comes from: npm ci --prefix .ci/gate-tools
-PATH="$PWD/.ci/gate-tools/node_modules/.bin:$PATH" bash scripts/git-workflow-validate.sh .
+# core-logic needs go-arch-lint and golangci-lint on PATH.
+bash scripts/gates.sh run core-logic
+# commitlint must be on PATH (brew install commitlint, or npm i -g @commitlint/cli).
+bash scripts/gates.sh run git-workflow -- .
