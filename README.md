@@ -37,11 +37,11 @@ The default provider is `fixture`: no network calls, fixed sample games. Fixture
 ```sh
 make test        # go test ./...
 make coverage
-bash scripts/gates.sh run core gha go docker writing logging   # the same gates CI runs
+bash scripts/gates.sh run --matching   # the same gates CI runs
 ```
 Set up once per clone: `git config core.hooksPath .githooks`. The pre-commit hook runs the gates. `scripts/gates.sh` downloads the pinned gate bundle (`.gates-pin`) on first use.
 
-CI (`.github/workflows/ci.yml`) has five jobs: tests with coverage, the gates, a build, `secret-scan` (gitleaks over the full history) and `image-scan` (builds the image, fails on a fixable CRITICAL or HIGH finding, and checks an SBOM). `deploy/*_test.go` checks the Dockerfile (numeric non-root `USER`), `trivy.yaml` and the CI jobs.
+CI (`.github/workflows/ci.yml`) has four jobs: tests with coverage, a build, `secret-scan` (gitleaks over the full history) and `image-scan` (builds the image, fails on a fixable CRITICAL or HIGH finding, and checks an SBOM). The gates run in `.github/workflows/gates.yml`. `deploy/*_test.go` checks the Dockerfile (numeric non-root `USER`), `trivy.yaml` and the CI jobs.
 
 ### Quick curl (fixture defaults, after the first poll)
 ```sh
