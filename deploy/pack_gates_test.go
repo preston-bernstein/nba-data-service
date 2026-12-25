@@ -9,22 +9,6 @@ import (
 	"testing"
 )
 
-// gateOf maps each pack the repo uses to the gate name that scripts/gates.sh runs for it. Add a pack here when preflight reports it.
-var gateOf = map[string]string{
-	"core":            "core",
-	"layout":          "layout",
-	"repo-governance": "repo-governance",
-	"supply-chain":    "supply-chain",
-	"writing":         "writing",
-	"docker":          "docker",
-	"github-actions":  "gha",
-	"go":              "go",
-	"logging":         "logging",
-	"shell":           "shell",
-	"core-logic":      "core-logic",
-	"git-workflow":    "git-workflow",
-}
-
 func readRepoFile(t *testing.T, rel string) string {
 	t.Helper()
 	raw, err := fs.ReadFile(os.DirFS(".."), rel)
@@ -34,36 +18,49 @@ func readRepoFile(t *testing.T, rel string) string {
 	return string(raw)
 }
 
-// gateRuns returns every gate name that a `gates.sh run` line in text names.
-func gateRuns(text string) map[string]bool {
-	found := map[string]bool{}
-	for _, line := range regexp.MustCompile(`gates\.sh run ([^\n]*)`).FindAllStringSubmatch(text, -1) {
-		for _, name := range strings.Fields(line[1]) {
-			found[name] = true
-		}
+var (
+	pinPattern      = regexp.MustCompile(`(?m)^GATES_SHA=([0-9a-f]{40})$`)
+	reusablePattern = regexp.MustCompile(`uses:\s*preston-bernstein/ci-workflows/\.github/workflows/gates\.yml@([0-9a-f]{40})\b`)
+	hookPattern     = regexp.MustCompile(`scripts/gates\.sh"? run --matching\b`)
+)
+
+func TestTheHookRunsEveryMatchingGate(t *testing.T) {
+	if !hookPattern.MatchString(readRepoFile(t, ".githooks/pre-commit")) {
+		t.Error("the pre-commit hook does not run `gates.sh run --matching`")
 	}
-	return found
 }
 
-func TestEveryWiredPackHasAGateStepInHookAndCI(t *testing.T) {
-	for _, where := range []string{".githooks/pre-commit", ".github/workflows/ci.yml"} {
-		runs := gateRuns(readRepoFile(t, where))
-		for pack, gate := range gateOf {
-			if !runs[gate] {
-				t.Errorf("%s has no `gates.sh run %s` step for the %s pack", where, gate, pack)
-			}
+func TestCICallsTheReusableGatesWorkflowAtThePinnedCommit(t *testing.T) {
+	pin := pinPattern.FindStringSubmatch(readRepoFile(t, ".gates-pin"))
+	if pin == nil {
+		t.Fatal(".gates-pin needs GATES_SHA=<40-character commit SHA>")
+	}
+	calls := reusablePattern.FindAllStringSubmatch(readRepoFile(t, ".github/workflows/gates.yml"), -1)
+	if len(calls) == 0 {
+		t.Fatal("gates.yml does not call ci-workflows/.github/workflows/gates.yml")
+	}
+	for _, call := range calls {
+		if call[1] != pin[1] {
+			t.Errorf("gates.yml pins %s, but .gates-pin says %s", call[1], pin[1])
+		}
+	}
+}
+
+func TestTheGateRunnerIsPresentAndNoGateScriptIsCopied(t *testing.T) {
+	if _, err := os.Stat("../scripts/gates.sh"); err != nil {
+		t.Error("scripts/gates.sh is missing")
+	}
+	for _, name := range []string{"core-validate.sh", "go-validate.sh", "logging-check.py", "obs-check.py", "gw-check.py"} {
+		if _, err := os.Stat("../scripts/" + name); err == nil {
+			t.Errorf("scripts/%s is a stale copy: the bundle supplies it", name)
 		}
 	}
 }
 
 // Bundle 1.3.6 made the logging gate run obs-check itself, so a separate obs-check step runs it twice.
-func TestLoggingGateRunsObsCheckOnceInHookAndCI(t *testing.T) {
-	for _, where := range []string{".githooks/pre-commit", ".github/workflows/ci.yml"} {
-		text := readRepoFile(t, where)
-		if !gateRuns(text)["logging"] {
-			t.Errorf("%s does not run the logging gate", where)
-		}
-		if strings.Contains(text, "obs-check.py") {
+func TestNoSeparateObsCheckStepInHookOrCI(t *testing.T) {
+	for _, where := range []string{".githooks/pre-commit", ".github/workflows/ci.yml", ".github/workflows/gates.yml"} {
+		if strings.Contains(readRepoFile(t, where), "obs-check.py") {
 			t.Errorf("%s runs obs-check.py as a second step", where)
 		}
 	}
